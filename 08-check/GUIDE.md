@@ -4,7 +4,11 @@
 `07-assemble/` · `09-deliver/GUIDE.md` (what will be promised) · `checks.example.json`
 
 ## DO
-1. Pull real frames (start, one mid scene, end) and confirm the caption is not clipped by a safe
+0. Text formats (`x_post`, `x_thread`) and any format with no rendered picture: write
+   `08-check | skipped | <format>` into the receipt, note the caption/character count in
+   `checks.json`, and go to `NEXT`.
+1. Pull frames from `runs/<id>/07-assemble/out/` for a video, or `runs/<id>/06-pictures/` for a
+   stills deck. (start, one mid scene, end) and confirm the caption is not clipped by a safe
    zone and the picture is not black or stretched.
 2. Confirm the first 1.5 s would stop a scroll, and that frame 0 is not a title card.
 3. Confirm the caption text matches the spoken words; a mismatch is a re-cut, not a note.

@@ -146,6 +146,9 @@ def cmd_report(as_json: bool) -> int:
                          "budget_min": budget.get(s),
                          "over_budget": bool(budget.get(s)) and statistics.median(xs) > budget[s]})
 
+    runs_seen = max(1, len([r for r in runs if read_run(os.path.join("runs", r))]))
+    blocks_per_run = round(blocks / runs_seen, 1)
+
     summary = {
         "runs_with_bench": len([r for r in runs if read_run(os.path.join("runs", r))]),
         "delivered_videos": finished_runs,
@@ -155,7 +158,8 @@ def cmd_report(as_json: bool) -> int:
         "artefact_mb_total": round(size_bytes / 1e6, 1),
         "gate_blocks": blocks,
         "gate_blocks_max": base.get("gate_blocks_per_run_max"),
-        "gate_blocks_over": bool(base.get("gate_blocks_per_run_max")) and blocks > base["gate_blocks_per_run_max"],
+        "gate_blocks_per_run": blocks_per_run,
+        "gate_blocks_over": bool(base.get("gate_blocks_per_run_max")) and blocks_per_run > base["gate_blocks_per_run_max"],
         "minutes_per_video_over": (
             bool(base.get("agent_minutes_per_video_minute_max") and total_video)
             and (total_seconds / (total_video / 60)) > base["agent_minutes_per_video_minute_max"]),
@@ -180,7 +184,7 @@ def cmd_report(as_json: bool) -> int:
     print(f"finished video seconds   {summary['video_seconds_total']}")
     print(f"minutes per video minute {summary['agent_minutes_per_video_minute']}")
     print(f"artefacts                {summary['artefact_mb_total']} MB")
-    print(f"gate blocks              {summary['gate_blocks']}"
+    print(f"gate blocks per run      {summary['gate_blocks_per_run']}"
           + (f"  (max {summary['gate_blocks_max']})" if summary['gate_blocks_max'] else ""))
     over = []
     if summary["gate_blocks_over"]:

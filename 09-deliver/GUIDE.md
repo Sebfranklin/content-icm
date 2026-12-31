@@ -11,7 +11,8 @@
    copy-paste text ready to send. `runs/<id>/09-deliver/message.md`.
 3. Build the page **with the media inside it** — the publisher walks only the folder it is given:
    `mkdir -p runs/<id>/09-deliver/page`
-   copy `main.mp4` (video formats) or the frame set (stills) into `page/`, then write
+   copy `main.mp4` (video) or the frame set (stills) into `page/`; for `x_post`/`x_thread` the page
+   holds the caption as a card plus `index.html`. Then write
    `page/index.html` with a direct download button for each file.
 4. Pack inside the published folder, after everything it must contain exists:
    `(cd runs/<id>/09-deliver && zip -qr page/pack.zip page caption.md message.md)`

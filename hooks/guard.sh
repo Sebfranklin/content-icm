@@ -31,9 +31,10 @@ required() {   # echoes the space-separated artefacts a stage must leave behind
     05-voice)      needs_voice  "$fmt" && echo "05-voice/audio/vo-final.mp3 05-voice/audio/stt-words.json 05-voice/voice.json" ;;
     06-pictures)   needs_frames "$fmt" && echo "06-pictures/scene_01.jpg" ;;
     07-assemble)   needs_video  "$fmt" && echo "07-assemble/out/main.mp4" ;;
-    08-check)      echo "08-check/checks.json" ;;
+    08-check)      needs_frames "$fmt" && echo "08-check/checks.json" ;;
     09-deliver)    printf '09-deliver/page-url.txt 09-deliver/caption.md 09-deliver/message.md 09-deliver/page/index.html 09-deliver/page/pack.zip '
                    needs_video "$fmt" && printf '09-deliver/page/main.mp4 '
+                   needs_frames "$fmt" && printf '09-deliver/page/scene_01.jpg '
                    echo ;;
   esac
 }
@@ -84,8 +85,15 @@ if [ "$cmd" = "verify" ]; then
     fi
   done
   url=$(grep -oE 'https?://[^ ]+' "$run/09-deliver/page-url.txt" 2>/dev/null | head -1)
+  if [ -n "$url" ]; then
+    grep -qF "$url" "$run/09-deliver/message.md" 2>/dev/null || {
+      echo "RESULT: message.md does not carry $url" >&2; exit 1; }
+  fi
   if [ "${3:-}" != "--no-net" ] && [ -n "$url" ]; then
-    for u in "$url" "$url/main.mp4" "$url/pack.zip"; do
+    urls="$url $url/pack.zip"
+    needs_video "$(run_format "$run")" && urls="$urls $url/main.mp4"
+    needs_frames "$(run_format "$run")" && urls="$urls $url/scene_01.jpg"
+    for u in $urls; do
       code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$u" 2>/dev/null)
       if [ "$code" != "200" ]; then echo "RESULT: $u returned $code, not 200" >&2; exit 1; fi
     done
