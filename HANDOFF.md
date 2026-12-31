@@ -54,6 +54,19 @@ with `mode: async`; the brief lives in `/tmp/delegate<n>.json`.
 3. Telegram Franklin when the video is delivered:
    `python3 -c "import sys;sys.path.insert(0,'/data/home/content-studio/scripts');import bot_lib;bot_lib.send_msg('...')"`
 
+## One critic, text only
+
+There is exactly one critic, and it reads **text**: scripts, captions, posts, guides, plans. It does
+not review code, films, images or renders, and no second critic is ever spawned for those. The
+twenty repo rounds this file used to describe were that mistake; the repo is checked by `lint.sh`
+and by the builder, not by a critic.
+
+## Fifteen minutes, watched
+
+A film run gets **15 minutes hard**. The orchestrator checks the child every 2-3 minutes
+(`task_status` plus the run folder: new files, receipt growth, bench lines) and at 15 minutes stops
+it to report state. A child that is quiet for 4 minutes while holding no lock is a stall, not work.
+
 ## One child at a time
 
 Franklin, 2026-12-31: "fewer per time is better". Three concurrent children hit
