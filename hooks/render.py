@@ -44,7 +44,36 @@ def ts(t):
     return f"{h}:{m:02d}:{s:05.2f}"
 
 
-def captions(words, out, W, H):
+COLORS = {"white": "&H00FFFFFF", "warm": "&H003CD2FF", "cold": "&H00FFD2A0",
+          "ember": "&H001860E8", "blood": "&H002020E8"}
+SIZES = {"small": 0.035, "medium": 0.055, "large": 0.075, "hero": 0.098}
+PLACE = {"left third": "7", "right third": "9", "lower band": "2", "top band": "8"}
+
+
+def overlay_events(scenes, holds, W, H):
+    """one Dialogue per overlay, timed to its own cut inside the scene"""
+    ev, t0 = [], 0.0
+    for s, hold in zip(scenes, holds):
+        ov = s.get("overlay")
+        cuts = s.get("cuts") or [{"framing": "wide", "hold": hold}]
+        cut_len = hold / len(cuts)
+        if ov and str(ov.get("text", "")).strip():
+            start = t0 + cut_len * 0.15
+            end = t0 + hold - cut_len * 0.1
+            size = int(H * SIZES.get(ov.get("size", "medium"), 0.055))
+            col = COLORS.get(ov.get("color", "white"), COLORS["white"])
+            al = PLACE.get(ov.get("place", "lower band"), "2")
+            anim = {"pop": "{\\fad(120,0)\\fscx80\\fscy80\\t(0,160,\\fscx100\\fscy100)}",
+                    "slide-in": "{\\fad(80,0)\\move(" + f"{int(W*0.08)},{int(H*0.5)},{int(W*0.07)},{int(H*0.5)}" + ")}",
+                    "word-by-word": "{\\fad(60,0)}",
+                    "typewriter": "{\\fad(30,0)}"}.get(ov.get("anim", "pop"), "{\\fad(120,0)}")
+            txt = str(ov["text"]).replace("\n", " ")
+            ev.append(f"Dialogue: 1,{ts(start)},{ts(end)},Overlay,,0,0,0,,{anim}\\an{al}\\fs{size}\\c{col}{txt}")
+        t0 += hold
+    return ev
+
+
+def captions(words, out, W, H, extra=()):
     chunks, cur = [], []
     for w in words:
         cur.append(w)
@@ -61,6 +90,7 @@ WrapStyle: 2
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Cap,DejaVu Sans,{int(H*0.048)},&H0000E6FF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,{int(W*0.06)},{int(W*0.06)},{int(H*0.10)},1
+Style: Overlay,DejaVu Sans,{int(H*0.055)},&H00FFFFFF,&H00FFFFFF,&H10000000,&H80000000,-1,0,0,0,100,100,0,0,1,5,3,7,{int(W*0.06)},{int(W*0.06)},{int(H*0.10)},1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -71,6 +101,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         end = min(max(ch[-1]["end"], nxt), ch[-1]["end"] + 0.6)
         line = "".join("{\\k%d}%s " % (max(1, int((w["end"] - w["start"]) * 100)), w["word"]) for w in ch)
         body.append(f"Dialogue: 0,{ts(start)},{ts(end)},Cap,,0,0,0,,{line.strip()}")
+    body.extend(extra)
     open(out, "w", encoding="utf-8").write("\n".join(body) + "\n")
 
 
@@ -97,38 +128,47 @@ def main() -> int:
     holds = [max(0.8, float(s.get("seconds") or 1) * k) for s in scenes]
     holds[-1] += 0.4
 
-    clips = []
+    clips, clip_holds = [], []
     for i, (s, hold) in enumerate(zip(scenes, holds)):
         n = int(s["n"])
         src = next((f"{R}/06-pictures/scene_{n:02d}.{e}" for e in ("jpg", "png")
                     if os.path.exists(f"{R}/06-pictures/scene_{n:02d}.{e}")), None)
         if not src:
             print(f"RESULT: missing scene_{n:02d}", file=sys.stderr); return 2
-        clip = f"{out}/clip-{i:03d}.mp4"
-        if i % 2 == 0:                           # push in
-            z = "min(1.0+0.0016*in,1.10)"
-        else:                                    # pull out
-            z = "max(1.10-0.0016*in,1.0)"
-        vf = (f"scale={int(W*1.15)}:{int(H*1.15)}:force_original_aspect_ratio=increase,"
-              f"crop={int(W*1.15)}:{int(H*1.15)},zoompan=z='{z}':d=1:x='iw/2-(iw/zoom/2)':"
-              f"y='ih/2-(ih/zoom/2)':s={W}x{H}:fps=25,setsar=1")
-        sh("ffmpeg", "-y", "-threads", "2", "-loop", "1", "-t", f"{hold:.3f}", "-i", src,
-           "-vf", vf, "-c:v", "libx264", "-preset", "ultrafast", "-crf", "21",
-           "-pix_fmt", "yuv420p", clip)
-        clips.append(clip)
+        cuts = s.get("cuts") or [{"framing": "wide", "hold": hold}]
+        cut_len = hold / max(1, len(cuts))
+        for j, cut in enumerate(cuts):
+            clip = f"{out}/clip-{i:03d}-{j}.mp4"
+            frame = str(cut.get("framing", "")).lower()
+            if "detail" in frame or "close" in frame:      # tighter crop, slow drift
+                z = "min(1.18+0.0018*in,1.30)"
+            elif "push" in frame:
+                z = "min(1.0+0.0016*in,1.10)"
+            elif "pull" in frame:
+                z = "max(1.10-0.0016*in,1.0)"
+            else:                                          # wide: almost still
+                z = "min(1.0+0.0007*in,1.05)"
+            vf = (f"scale={int(W*1.35)}:{int(H*1.35)}:force_original_aspect_ratio=increase,"
+                  f"crop={int(W*1.35)}:{int(H*1.35)},zoompan=z='{z}':d=1:x='iw/2-(iw/zoom/2)':"
+                  f"y='ih/2-(ih/zoom/2)':s={W}x{H}:fps=25,setsar=1")
+            sh("ffmpeg", "-y", "-threads", "2", "-loop", "1", "-t", f"{cut_len:.3f}", "-i", src,
+               "-vf", vf, "-c:v", "libx264", "-preset", "ultrafast", "-crf", "21",
+               "-pix_fmt", "yuv420p", clip)
+            clips.append(clip)
+            clip_holds.append(cut_len)
 
     # chain the crossfades
     argv = ["ffmpeg", "-y", "-threads", "2"]
     for c in clips:
         argv += ["-i", c]
-    filt, prev, acc = [], "[0:v]", holds[0]
+    filt, prev, acc = [], "[0:v]", clip_holds[0]
     for i in range(1, len(clips)):
         off = acc - gap
         filt.append(f"{prev}[{i}:v]xfade=transition=fade:duration={gap}:offset={off:.3f}[v{i}]")
         prev = f"[v{i}]"
-        acc += holds[i] - gap
+        acc += clip_holds[i] - gap
     ass = f"{out}/captions.ass"
-    captions(words, ass, W, H)
+    captions(words, ass, W, H, overlay_events(scenes, holds, W, H))
     filt.append(f"{prev}ass={os.path.abspath(ass)}[vout]")
     silent = f"{out}/silent.mp4"
     sh(*argv, "-filter_complex", ";".join(filt), "-map", "[vout]",
@@ -176,7 +216,7 @@ def main() -> int:
     for c in clips:
         os.remove(c)
     print("RESULT:", main, round(os.path.getsize(main) / 1e6, 1), "MB", round(dur_of(main), 1), "s",
-          f"{len(scenes)} scenes with motion + {gap}s crossfades, sound:",
+          f"{len(clips)} cuts from {len(scenes)} images, {gap}s crossfades, sound:",
           "voice" + (" + bed" if music else "") + (f" + {len(cues)} sfx" if cues else ""))
     return 0
 

@@ -1,65 +1,41 @@
-# 06-pictures — one frame per scene
+# 06-pictures — Flow only, one reference, prompts detailed to the pixel
 
 ## READS
-`runs/<id>/03-script/scenes.json` (its `seconds` field sets each frame's time; for a video the
-`runs/<id>/05-voice/audio/stt-words.json` refines it)
-`prompts.example.md` · `platforms/<account>.md` (the stickman and look rules) · `CONTEXT.md`
+`runs/<id>/03-script/scenes.json` · `runs/<id>/00-brief/brief.json`
+`platforms/<account>.md` (his look) · `CONTEXT.md` · the `google-flow` skill, in full
 
 ## DO
-0. Frames are needed for `short_video`, `carousel` and `single_card`. Only `x_post` and
-   `x_thread` skip this stage: write `06-pictures | skipped | text format` and go to `NEXT`.
-1. Write every prompt first, all of them, before generating anything; show them as one code block.
-   Then have the prompt list read as text (line 6) — every prompt states ratio, one world, style,
-negative space and "no text, no logos". Prompt detail is the assurance; nothing is opened to look at.
-2. Each prompt carries: ratio from `runs/<id>/00-brief/brief.json`, one visual world across the
-   deck, the style, "no text, no logos", and where the empty space sits for the caption.
-3. **Count the cuts the way he asked: 40-60 for a 75 s film, 1-2 s each.** A film with 20
-   pictures reads as a slideshow. Every picture is a paid call on Route B, so say how many calls
-   that is in the receipt.
-3b. **Use his reference and his look.** `assets/personal/stickman-ref.png` is uploaded first on
-   Route A and every prompt carries the same Style Lock line (world, palette, light, camera).
-   A run that invents its own visual world is a rerun, not a delivery. Route A — owner present: `google-flow` skill (headed Chromium, CDP `:9222`, profile
-   `/data/home/.config/chromium-aistudio`, Nano Banana 2.1, same project, previous picture as
-   reference). This is the default and the only route that matches his look.
-4. Route B — no owner, no browser, or Flow refused: Cloudflare Workers AI, one call per scene,
-   then move the file into the run (the helper always writes under the studio's own runs folder):
-   `python3 /data/home/content-studio/scripts/cloudflare_image.py --run-id <id> --prompt "<prompt>" --out scene_01.jpg`
-   It returns 1024x1024 only and rejects width/height, so a 9:16 film takes a central crop of a
-   square frame. Say that in the receipt rather than pretending the ratio was honoured.
-   `mv /data/home/content-studio/runs/<id>/input/scene_01.jpg runs/<id>/06-pictures/scene_01.jpg`
-   It is a real file only when the JSON says `"ok": true`. Verified 2026-12-31: 133 KB, flux-1-schnell.
-   Say plainly in the receipt which route was used and that Route B is a placeholder, not his look.
-5. Save as `runs/<id>/06-pictures/scene_NN.jpg`, in scene order — `.jpg` only, since 08 and 09
-compare those exact names.
-6. The read happens on the prompt list, before a single picture exists. After generation there is
-   no visual review: the prompts are checked against the lines, and the files are checked by size
-   and count. Do not open a picture.
+1. **Flow only.** No Cloudflare, no image API, ever. Load the `google-flow` skill and follow it:
+   `flow_browser.sh start|check|lock --owner <run>` and the Agent-mode brief. Never headless.
+2. **Submit the whole film as ONE Agent brief: all 20-24 numbered scenes in a single submit.** Flow
+   generates the series in one go, so one brief means one consistent shoot. A second submit only
+   when the brief exceeds 4,000 characters (`wc -c`): scenes 1-12, then 13-24, and both batches
+   attach the same reference. Every generated image then becomes **2-3 cuts**
+   in the edit (a wide, a push, a detail crop), which is how a 75 s film reaches 40-60 cuts without
+   asking Flow for 60 pictures.
+3. **Attach his reference every batch**: `assets/personal/stickman-ref.png`, recorded per batch in
+   `reference-record.json`, and check it with `scripts/ref_check.py`.
+4. **Prompts are specific to the pixel.** Each one names, in this order: the subject and its
+   position in the frame; what sits behind it, mid-ground and far; what sits beside it; the light
+   source and its direction; the lens and distance; the palette with hex values; the exact empty
+   space reserved for type (left third, right third, top band, lower band); "no text, no logos".
+   A prompt that could describe two different pictures is not finished.
+5. **One Style Lock line**, identical in every prompt: same world, same palette, same light, same
+   camera height. The film must look like one shoot.
+6. Save as `runs/<id>/06-pictures/scene_NN.jpg` (`.jpg` only), scene order.
 
 ## WRITES
-`runs/<id>/06-pictures/prompts.md` · `runs/<id>/06-pictures/scene_NN.jpg` ·
-`runs/<id>/06-pictures/shots-check.md`, written like this (plain lines, no indent):
-
-```text
-scene_01 — shows "the spoken line it covers"
-scene_02 — shows "…"
-RESULT: pass
-```
-
-When a picture is wrong, add a line `FLAGGED: <scene> <reason>` instead of passing it.
-A `FLAGGED:` line means the picture must be regenerated; remove the line when it is fixed. The
-file ends with `RESULT: pass` only when no `FLAGGED:` line remains. Any `FLAGGED:` or `FAILED:`
-line left in the file blocks the stage.
+`runs/<id>/06-pictures/prompts.md` · `scene_NN.jpg` · `reference-record.json` · `flow-project.json`
 
 ## DONE WHEN
-- [ ] prompt count equals scene count, no extras
-- [ ] every prompt names its ratio, world, style, negative space and "no text, no logos"
-- [ ] no picture carries text or a logo
-- [ ] `shots-check.md` ends with `RESULT: pass` and has no `FLAGGED:` line left
-- [ ] one prompt per scene, and no two pictures are the same file
-- [ ] the route used (A Flow / B Cloudflare) is written in the receipt, with the reason if B
+- [ ] every image came from Flow, and the run's project URL is written down
+- [ ] 20-24 images from **one** Agent brief (or two only for the 4,000-character split), each
+  numbered scene carrying subject, layers, light, lens, palette and type space
+- [ ] the reference was attached in every batch and `ref_check.py` passes
+- [ ] no image carries text or a logo (checked from the prompts, never by opening a file)
 
 ## NEXT
 `07-assemble/GUIDE.md`
 
 ## Skills
-`google-flow` (Route A) · `content-playbook` ticket 06.
+`google-flow` (required) · `content-playbook` ticket 06 for the shot-list method.

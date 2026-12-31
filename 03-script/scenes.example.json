@@ -2,7 +2,25 @@
   {
     "n": 1,
     "line": "the spoken line this picture covers, verbatim",
-    "picture": "one sentence of what the frame shows",
-    "seconds": 1.6
+    "picture": "one sentence: subject, its position, what is behind and beside it",
+    "seconds": 3.2,
+    "cuts": [
+      {
+        "framing": "wide",
+        "hold": 1.4
+      },
+      {
+        "framing": "push in on the hands",
+        "hold": 1.8
+      }
+    ],
+    "overlay": {
+      "text": "the two or three words that land the beat",
+      "emotion": "fear | grief | hope | awe | resolve",
+      "size": "small | medium | large | hero",
+      "color": "white | warm | cold | ember | blood",
+      "place": "left third | right third | lower band | top band",
+      "anim": "pop | slide-in | word-by-word | typewriter"
+    }
   }
 ]
