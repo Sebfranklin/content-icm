@@ -47,7 +47,15 @@ def ts(t):
 COLORS = {"white": "&H00FFFFFF", "warm": "&H003CD2FF", "cold": "&H00FFD2A0",
           "ember": "&H001860E8", "blood": "&H002020E8"}
 SIZES = {"small": 0.035, "medium": 0.055, "large": 0.075, "hero": 0.098}
-PLACE = {"left third": "7", "right third": "9", "lower band": "2", "top band": "8"}
+PLACE = {"left third": "4", "right third": "6", "lower band": "2", "top band": "8",
+         "upper left band": "7", "upper right band": "9", "lower left band": "1", "bottom band": "2"}
+
+def fit_size(txt, base, W):
+    """shrink until the line fits inside 88% of the frame width (0.55 is a generous DejaVu width factor)"""
+    size = base
+    while size > 24 and len(txt) * 0.55 * size > 0.88 * W:
+        size = max(24, int(size * 0.9))
+    return size
 
 
 def overlay_events(scenes, holds, W, H):
@@ -60,7 +68,7 @@ def overlay_events(scenes, holds, W, H):
         if ov and str(ov.get("text", "")).strip():
             start = t0 + cut_len * 0.15
             end = t0 + hold - cut_len * 0.1
-            size = int(H * SIZES.get(ov.get("size", "medium"), 0.055))
+            size = fit_size(str(ov["text"]), int(H * SIZES.get(ov.get("size", "medium"), 0.055)), W)
             col = COLORS.get(ov.get("color", "white"), COLORS["white"])
             al = PLACE.get(ov.get("place", "lower band"), "2")
             anim = {"pop": "{\\fad(120,0)\\fscx80\\fscy80\\t(0,160,\\fscx100\\fscy100)}",
@@ -81,11 +89,13 @@ def captions(words, out, W, H, extra=()):
             chunks.append(cur); cur = []
     if cur:
         chunks.append(cur)
+    # fit each caption chunk: shrink the style font per line if the chunk is wide
+    fit = [fit_size("".join(w["word"] + " " for w in ch).strip(), int(H * 0.048), W) for ch in chunks]
     body = [f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
 PlayResY: {H}
-WrapStyle: 2
+WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
@@ -100,7 +110,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         nxt = chunks[i + 1][0]["start"] if i + 1 < len(chunks) else ch[-1]["end"] + 0.4
         end = min(max(ch[-1]["end"], nxt), ch[-1]["end"] + 0.6)
         line = "".join("{\\k%d}%s " % (max(1, int((w["end"] - w["start"]) * 100)), w["word"]) for w in ch)
-        body.append(f"Dialogue: 0,{ts(start)},{ts(end)},Cap,,0,0,0,,{line.strip()}")
+        body.append(f"Dialogue: 0,{ts(start)},{ts(end)},Cap,,0,0,0,,\\fs{fit[i]}{line.strip()}")
     body.extend(extra)
     open(out, "w", encoding="utf-8").write("\n".join(body) + "\n")
 
