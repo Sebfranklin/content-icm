@@ -1,0 +1,25 @@
+# 08-check — the proof, before he sees it
+
+## READS
+`07-assemble/` · `09-deliver/GUIDE.md` (what will be promised) · `checks.example.json`
+
+## DO
+1. Pull real frames (start, one mid scene, end) and confirm the caption is not clipped by a safe
+   zone and the picture is not black or stretched.
+2. Confirm the first 1.5 s would stop a scroll, and that frame 0 is not a title card.
+3. Confirm the caption text matches the spoken words; a mismatch is a re-cut, not a note.
+4. Write `checks.json` with the measured numbers, not adjectives: sizes, seconds, wpm, ratio.
+
+## WRITES
+`runs/<id>/08-check/frames/` · `checks.json`
+
+## DONE WHEN
+- [ ] every row in `checks.json` is a number or a yes/no with the file it came from
+- [ ] no check was written from assumption
+- [ ] if anything failed, the stage that produced it is fixed and `08-check` re-run
+
+## NEXT
+`../09-deliver/GUIDE.md`
+
+## Says plainly
+If you did not look at the frames, write "not visually checked" — never imply you did.

@@ -1,0 +1,34 @@
+# AGENT — read this whole file, once, before anything else
+
+You are making **one** piece of social content. The work lives in numbered folders.
+You follow them in order. You never skip one, and you never invent a stage.
+
+## Five rules
+
+1. Open only the `GUIDE.md` of the folder you are standing in. Read its `NEXT` line and go there.
+2. Before you write a file, open the `.example` beside that guide and copy its shape. Shape is
+   not a suggestion: a wrong shape fails the stage, a right one is accepted without discussion.
+3. When a stage passes its `DONE WHEN`, append one line to `runs/<id>/RECEIPT.md`:
+   `07-assemble | done | out/main.mp4 | 2026-12-31`
+   A stage with no receipt is a stage that did not happen.
+4. **The owner's edits are data.** The moment he rewrites a word, changes a hook or rejects a
+   picture, add a row to `learning/corrections.md` in that same turn. Never later, never batched,
+   never summarised into "he wanted it softer".
+5. Money, messaging a new person, or deleting an original: ask first. Everything else, decide and
+   continue.
+
+## Where you start
+
+    ./run.sh "the idea in his words"
+
+That creates `runs/<date>-<slug>/` and prints the first folder. Then open `00-brief/GUIDE.md`.
+
+## When two files disagree
+
+`CONTEXT.md` (his standing rules) beats `learning/rules.md` (rules learned from runs) beats a
+stage guide beats your instinct. Say which one you followed when it matters.
+
+## When you are unsure
+
+Ask **one** short question, then continue. Do not ask a second time, do not ask what a file
+contains — open it.

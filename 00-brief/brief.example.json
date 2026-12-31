@@ -1,0 +1,14 @@
+{
+  "run": "20261231-001",
+  "account": "personal",
+  "pillar": "faith_and_tech",
+  "format": "short_video",
+  "ratio": "9:16",
+  "platform": ["tiktok", "instagram"],
+  "idea": "the exact words he used",
+  "promise": "one sentence a viewer would repeat",
+  "audience": "who this is for, one line",
+  "must_say": ["a fact or feeling that cannot be cut"],
+  "must_not": ["anything he refused this time"],
+  "length_target_seconds": 75
+}
