@@ -1,7 +1,7 @@
 # 02-hooks — three openers, one chosen
 
 ## READS
-`01-search/facts.json` · `02-hooks/hooks-log` → `../../library/hooks-log.md`
+`01-search/facts.json` · `02-hooks/hooks-log` → `library/hooks-log.md`
 `hooks.example.json`
 
 ## DO
@@ -10,19 +10,20 @@
 3. Check all three against `library/hooks-log.md` — a hook within one word of a past one is a
    duplicate; replace it, do not reword it.
 4. Show the three in chat with one line each: the promise, and what the viewer feels.
-5. He picks one, or gives his own. His own wins, always.
+5. Pick one yourself and set `chosen_by: "agent"` with one line of why. If he gives his own
+   line at any point, it replaces yours and `chosen_by` becomes `"owner"`. Never wait for him.
 
 ## WRITES
-`runs/<id>/02-hooks/hooks.json` — three rows, plus `chosen` filled after his pick.
+`runs/<id>/02-hooks/hooks.json` — three rows, plus `chosen` and `chosen_by`.
 Append the chosen hook to `library/hooks-log.md` with the run id.
 
 ## DONE WHEN
 - [ ] three hooks, three different formulas, none repeating a logged one
-- [ ] `chosen` is his pick, not a default
+- [ ] `chosen` is filled and `chosen_by` says who chose
 - [ ] the chosen line reads as a sentence a person would say out loud
 
 ## NEXT
-`../03-script/GUIDE.md`
+`03-script/GUIDE.md`
 
 ## Skills
 `viral-hooks` (formulas) · `anti-ai-writing` · `dumbify` if the topic is taught.

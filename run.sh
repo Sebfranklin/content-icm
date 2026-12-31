@@ -17,10 +17,17 @@ fi
 slug=$(printf '%s' "$idea" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | cut -c1-40 | sed 's/-$//')
 id="$(date +%Y%m%d-%H%M)-$slug"
 
-# duplicate guard: same slug in the last 120 days is worth a look, not a block
-if ls -d runs/*-"$slug" >/dev/null 2>&1; then
+# duplicate guard: same slug in the last 120 days is worth stopping for, not a permanent ban
+cutoff=$(date -d '120 days ago' +%Y%m%d)
+hits=""
+for d in runs/*-"$slug"; do
+  [ -d "$d" ] || continue
+  stamp=$(basename "$d" | cut -c1-8)
+  if [ "$stamp" -ge "$cutoff" ] 2>/dev/null; then hits="$hits$d"$'\n'; fi
+done
+if [ -n "$hits" ]; then
   echo "RESULT: run not started — an earlier run has the same idea:" >&2
-  ls -d runs/*-"$slug" | sed 's/^/  /' >&2
+  printf '%s' "$hits" | sed 's/^/  /' >&2
   exit 3
 fi
 

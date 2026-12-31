@@ -1,8 +1,8 @@
 # 03-script — the spoken script and the scenes
 
 ## READS
-`02-hooks/hooks.json` (`chosen`) · `01-search/facts.json` · `../../learning/rules.md`
-`../../learning/voice.md` · `script.example.md` · `scenes.example.json`
+`02-hooks/hooks.json` (`chosen`) · `01-search/facts.json` · `learning/rules.md`
+`learning/voice.md` · `script.example.md` · `scenes.example.json`
 
 ## DO
 1. Load `storytelling`. Write the script as one connected flow: hook, turn, proof, close.
@@ -16,7 +16,7 @@
 5. Show the script in chat, plain, with the beat sheet under it.
 
 ## WRITES
-`runs/<id>/03-script/script.md` · `script/scenes.json` · `script/claims.json`
+`runs/<id>/03-script/script.md` · `runs/<id>/03-script/scenes.json` · `runs/<id>/03-script/claims.json`
 
 ## DONE WHEN
 - [ ] reads aloud in the target time at a natural pace
@@ -25,7 +25,7 @@
 - [ ] complete sentences; nothing that sounds like an ad
 
 ## NEXT
-`../04-text-check/GUIDE.md`
+`04-text-check/GUIDE.md`
 
 ## Skills
 `storytelling` · `anti-ai-writing` · `ig-human` · platform skill for length rules.

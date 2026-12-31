@@ -1,10 +1,11 @@
 # 05-voice — the narration
 
 ## READS
-`03-script/script.md` (`spoken` block) · `../../CONTEXT.md`
+`03-script/script.md` (`spoken` block) · `CONTEXT.md`
 
 ## DO
-1. Generate with AssemblyAI `aai-irwin`, wav, then mp3. Never a different voice unless he asked.
+1. Voice: `python3 /data/home/content-studio/scripts/tts.py --text script-direct.txt --voice aai-irwin --out vo-raw.wav`,
+   then `ffmpeg -i vo-raw.wav vo-final.mp3`. Never a different voice unless he asked.
 2. Keep the `spoken` version for TTS (capitals and punctuation are the direction); the display
    version stays normal case.
 3. Measure the pace. If it is under 170 wpm, speed it with `ffmpeg atempo` and re-measure; write
@@ -21,7 +22,7 @@
 - [ ] `stt-words.json` covers every spoken word, first word at 0.0
 
 ## NEXT
-`../06-pictures/GUIDE.md`
+`06-pictures/GUIDE.md`
 
 ## Skills
 `content-playbook` ticket 07.

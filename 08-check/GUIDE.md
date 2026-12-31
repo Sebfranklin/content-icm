@@ -19,7 +19,7 @@
 - [ ] if anything failed, the stage that produced it is fixed and `08-check` re-run
 
 ## NEXT
-`../09-deliver/GUIDE.md`
+`09-deliver/GUIDE.md`
 
 ## Says plainly
 If you did not look at the frames, write "not visually checked" — never imply you did.

@@ -1,0 +1,8 @@
+{
+  "voice_id": "aai-irwin",
+  "wpm": 185,
+  "speed_factor": 1.2,
+  "duration_s": 0,
+  "stt_words": "audio/stt-words.json",
+  "generated": "2026-12-31"
+}

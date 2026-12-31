@@ -1,10 +1,10 @@
 # 07-assemble — captions, cuts, sound, render
 
 ## READS
-`03-script/` · `05-voice/` · `06-pictures/` · `04-text-check/verdict.json` · `../../CONTEXT.md`
+`03-script/` · `05-voice/` · `06-pictures/` · `runs/<id>/04-text-check/verdict.json` · `CONTEXT.md`
 
 ## DO
-1. Refuse to start if `04-text-check/verdict.json` is missing or not `pass`. Say so and stop.
+1. Refuse to start if `runs/<id>/04-text-check/verdict.json` is missing or not `pass`. Say so and stop.
 2. Captions from `stt-words.json`: karaoke word highlight, timings from the STT, never chunked by script.
 3. Scene cuts on the spoken phrase timestamp, crossfade accounted for.
 4. Sound: honour G-SOUND — a music/SFX file with a licence record in `audio/music` or `audio/sfx`,
@@ -21,7 +21,7 @@
 - [ ] 240p copy exists
 
 ## NEXT
-`../08-check/GUIDE.md`
+`08-check/GUIDE.md`
 
 ## Skills
 `content-playbook` tickets 08–10 · `cinetic` only if a motion piece, not a talking edit.

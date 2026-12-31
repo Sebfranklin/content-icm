@@ -6,9 +6,15 @@ You follow them in order. You never skip one, and you never invent a stage.
 ## Five rules
 
 1. Open only the `GUIDE.md` of the folder you are standing in. Read its `NEXT` line and go there.
-2. Before you write a file, open the `.example` beside that guide and copy its shape. Shape is
+   **Every path in every guide is written from the repo root**, never from the stage folder.
+2. When the guide names a `.example`, open it before writing that file and copy its shape. Shape is
    not a suggestion: a wrong shape fails the stage, a right one is accepted without discussion.
-3. When a stage passes its `DONE WHEN`, append one line to `runs/<id>/RECEIPT.md`:
+3. Before each stage, and again after it, run the gate:
+
+       hooks/guard.sh next runs/<id>            # the only folder you may work in
+       hooks/guard.sh check runs/<id> <stage>   # exit 1 means an earlier stage is unproven
+
+   When the stage passes its `DONE WHEN`, append one line to `runs/<id>/RECEIPT.md`:
    `07-assemble | done | out/main.mp4 | 2026-12-31`
    A stage with no receipt is a stage that did not happen.
 4. **The owner's edits are data.** The moment he rewrites a word, changes a hook or rejects a

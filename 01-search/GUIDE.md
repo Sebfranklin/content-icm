@@ -16,16 +16,17 @@
 5. Log the query strings you used in `library/keywords-log.md`, newest first.
 
 ## WRITES
-`runs/<id>/01-search/facts.json` — `[{title,url,snippet,date}]`, 3 to 8 rows, every URL opened.
+`runs/<id>/01-search/facts.json` — the shape of `facts.example.json`, `opened: true` included, 3 to 8 rows, every URL fetched.
 
 ## DONE WHEN
 - [ ] duplicate check written down (hit or clean)
 - [ ] at least 3 sources, each with a URL that was actually fetched
 - [ ] at least one number, named study or concrete time/cost change
+- [ ] every row has `"opened": true` and you did open it
 - [ ] every claim in `facts.json` is quoted, not paraphrased into something stronger
 
 ## NEXT
-`../02-hooks/GUIDE.md`
+`02-hooks/GUIDE.md`
 
 ## Skills
 `content-playbook` tickets 01 · `monid` for the searches · `find-existing` only if the topic
