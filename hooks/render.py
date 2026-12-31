@@ -76,7 +76,9 @@ def overlay_events(scenes, holds, W, H):
                     "word-by-word": "{\\fad(60,0)}",
                     "typewriter": "{\\fad(30,0)}"}.get(ov.get("anim", "pop"), "{\\fad(120,0)}")
             txt = str(ov["text"]).replace("\n", " ")
-            ev.append(f"Dialogue: 1,{ts(start)},{ts(end)},Overlay,,0,0,0,,{anim}\\an{al}\\fs{size}\\c{col}{txt}")
+            # every override tag must live inside ONE { } block; anim's own braces are merged in,
+            # otherwise libass prints the bare tags as literal text — the "scrambled" scribble on screen
+            ev.append(f"Dialogue: 1,{ts(start)},{ts(end)},Overlay,,0,0,0,,{{{anim.strip('{}')}\\an{al}\\fs{size}\\c{col}&}}{txt}")
         t0 += hold
     return ev
 
@@ -120,6 +122,7 @@ def main() -> int:
         print("usage: render.py runs/<id> [--music file]", file=sys.stderr); return 2
     R = sys.argv[1].rstrip("/")
     music = sys.argv[sys.argv.index("--music") + 1] if "--music" in sys.argv else None
+    no_captions = "--no-captions" in sys.argv   # strip the karaoke captions: voice-led films read cleaner without them
 
     brief = jload(f"{R}/00-brief/brief.json", {}) or {}
     scenes = jload(f"{R}/03-script/scenes.json")
@@ -178,8 +181,13 @@ def main() -> int:
         prev = f"[v{i}]"
         acc += clip_holds[i]   # the fade overlaps into each clip's own tail: subtracting gap here per clip stole 0.45s x every cut and cut the film to 45.6s against a 73s voice
     ass = f"{out}/captions.ass"
-    captions(words, ass, W, H, overlay_events(scenes, holds, W, H))
-    filt.append(f"{prev}ass={os.path.abspath(ass)}[vout]")
+    if no_captions:
+        # overlays only: the karaoke captions are the scribble Franklin flagged; keep the clean key-phrase cards
+        captions([], ass, W, H, overlay_events(scenes, holds, W, H))
+        filt.append(f"{prev}ass={os.path.abspath(ass)}[vout]")
+    else:
+        captions(words, ass, W, H, overlay_events(scenes, holds, W, H))
+        filt.append(f"{prev}ass={os.path.abspath(ass)}[vout]")
     silent = f"{out}/silent.mp4"
     sh(*argv, "-filter_complex", ";".join(filt), "-map", "[vout]",
        "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", "-crf", "22",
