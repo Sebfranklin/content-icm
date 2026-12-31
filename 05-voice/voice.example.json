@@ -1,8 +1,12 @@
 {
   "voice_id": "aai-irwin",
-  "wpm": 185,
   "speed_factor": 1.2,
+  "wpm": 185,
   "duration_s": 0,
   "stt_words": "audio/stt-words.json",
+  "paid_calls": [
+    "tts",
+    "stt"
+  ],
   "generated": "2026-12-31"
 }

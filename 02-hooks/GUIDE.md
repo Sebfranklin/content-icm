@@ -1,7 +1,7 @@
 # 02-hooks — three openers, one chosen
 
 ## READS
-`01-search/facts.json` · `02-hooks/hooks-log` → `library/hooks-log.md`
+`runs/<id>/01-search/facts.json` · `library/hooks-log.md` (read past hooks here)
 `hooks.example.json`
 
 ## DO

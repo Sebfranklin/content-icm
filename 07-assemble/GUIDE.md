@@ -5,6 +5,8 @@
 `runs/<id>/04-text-check/verdict.json` · `CONTEXT.md`
 
 ## DO
+0. Video formats only (`short_video`). For a stills deck, write `07-assemble | skipped | stills format`
+   into the receipt and go to `NEXT`; the slides are the deliverable.
 1. Refuse to start with `hooks/guard.sh check runs/<id> 07-assemble`; exit 1 means an earlier
    stage is unproven. Say which one and stop.
 2. One command renders the piece: stills cut to their own measured time, captions burned from

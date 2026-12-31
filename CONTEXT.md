@@ -22,6 +22,12 @@
 - No em dashes, no "in today's fast-paced world", no three-item rhythm padding.
 - Images: he decides what the piece *is*; the picture serves the line, never the reverse.
 
+## Approved spends (no asking needed)
+
+- One AssemblyAI TTS call and one STT call per run, for the narration and its word timings.
+- Cloudflare Workers AI pictures when the Google Flow browser is unavailable: one call per scene.
+- Anything beyond these three is a decision for him.
+
 ## Hard nos
 
 - Never describe or open an image he supplied unless he asks.

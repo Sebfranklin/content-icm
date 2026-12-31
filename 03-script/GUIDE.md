@@ -6,7 +6,8 @@
 
 ## DO
 1. Load `storytelling`. Write the script as one connected flow: hook, turn, proof, close.
-   Target from `brief.length_target_seconds`; read it aloud at 170–200 wpm to check.
+   Video: target from `brief.length_target_seconds`, read aloud at 170–200 wpm to check.
+   Text formats: length from `platforms/<platform>.md` (280 characters for a post, 6–10 posts for a thread).
 2. Every number and every historical or biblical claim comes from `facts.json`, cited in
    `claims[]`. A claim with no source is cut, not softened.
 3. Write `scenes.json` yourself: one short spoken idea per picture, about 1.5 s per cut.

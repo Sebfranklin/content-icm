@@ -1,35 +1,37 @@
 # 09-deliver — one page, one button, one message
 
 ## READS
-`runs/<id>/07-assemble/out/` · `runs/<id>/08-check/checks.json` · `runs/<id>/00-brief/brief.json`
-`platforms/<account>.md` (caption rules) · `platforms/<platform>.md`
+`runs/<id>/07-assemble/out/` (video formats) · `runs/<id>/08-check/checks.json`
+`runs/<id>/00-brief/brief.json` · `platforms/<account>.md` · `platforms/<platform>.md`
 
 ## DO
 1. Caption first: the line that survives the fold, then body, then the ask, three hashtags on a
-   second line. Save it before building anything.
-2. Build the page **with the media inside it** — `here-now.mjs` only walks the folder it is given,
-   so a download button pointing outside `page/` is a 404:
-   `mkdir -p runs/<id>/09-deliver/page` then copy `main.mp4` and the pack zip into it, and write
-   `page/index.html` with a direct download button for each.
-3. Pack and publish, keeping the URL the publisher prints:
-       (cd runs/<id>/09-deliver && zip -qr pack.zip page caption.md message.md)
-       node /data/home/your-setup/scripts/deploy/here-now.mjs runs/<id>/09-deliver/page --name "<title>" \
-         | tee runs/<id>/09-deliver/page-url.txt
-4. Verify all three with `curl -sI` and note the 24 h expiry; a new visible revision gets a new
-   folder and a new link, never an overwritten page.
-5. Deliver with the message: page link, the site link where relevant, and copy-paste text.
+   second line. `runs/<id>/09-deliver/caption.md`.
+2. Message second, because it goes into the pack: page link, the site link where relevant, and
+   copy-paste text ready to send. `runs/<id>/09-deliver/message.md`.
+3. Build the page **with the media inside it** — the publisher walks only the folder it is given:
+   `mkdir -p runs/<id>/09-deliver/page`
+   copy `main.mp4` (video formats) or the frame set (stills) into `page/`, then write
+   `page/index.html` with a direct download button for each file.
+4. Pack inside the published folder, after everything it must contain exists:
+   `(cd runs/<id>/09-deliver && zip -qr page/pack.zip page caption.md message.md)`
+5. Publish and keep the URL:
+   `node /data/home/your-setup/scripts/deploy/here-now.mjs runs/<id>/09-deliver/page --name "<title>" | tee runs/<id>/09-deliver/page-url.txt`
+6. Verify all three with `curl -sI` — page, `page/main.mp4`, `page/pack.zip` — and note the 24 h
+   expiry. A new visible revision gets a new folder and a new link, never an overwritten page.
+7. Hand over the message unchanged, with the link in it.
 
 ## WRITES
-`runs/<id>/09-deliver/caption.md` · `page/index.html` · `page/main.mp4` · `page-url.txt` ·
-`pack.zip` · `message.md`
+`runs/<id>/09-deliver/caption.md` · `message.md` · `page/index.html` · `page/main.mp4` ·
+`page/pack.zip` · `page-url.txt`
 
 ## DONE WHEN
-- [ ] page, MP4 and zip all return 200
-- [ ] `page/main.mp4` exists inside the published folder
-- [ ] the message carries the link and is ready to send unchanged
+- [ ] page, MP4 (video formats) and `page/pack.zip` all return 200
+- [ ] the media sits inside `page/`, and `page-url.txt` holds the printed URL
+- [ ] the message carries that URL and is ready to send unchanged
 
 ## NEXT
-none — post the run. Append the topic to `library/topics-log.md`, and if he changed anything,
+none — post the run. Append the topic to `library/topics-log.md`; if he changed anything during it,
 open `learning/corrections.md`.
 
 ## Skills
