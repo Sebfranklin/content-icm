@@ -43,6 +43,7 @@ line left in the file blocks the stage.
 - [ ] every picture matches its line, per `shots-check.md`
 - [ ] no picture carries text or a logo
 - [ ] `shots-check.md` ends with `RESULT: pass` and has no `FLAGGED:` line left
+- [ ] one prompt per scene, and no two pictures are the same file
 - [ ] the route used (A Flow / B Cloudflare) is written in the receipt, with the reason if B
 
 ## NEXT

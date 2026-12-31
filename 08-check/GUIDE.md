@@ -25,6 +25,9 @@ character count and no frames.
 - [ ] `film_sha256` is the film you actually looked at, so a re-render invalidates this stage
 - [ ] `frame_times` records when each frame was pulled: one from the start third, one from the
   middle, one from the end third
+- [ ] the three frames are three different images, and each one is really what the film shows at
+  its recorded second
+- [ ] `scene_sha256` covers every `runs/<id>/06-pictures/scene_NN.jpg` and no two hashes are equal
 - [ ] no check was written from assumption
 - [ ] if anything failed, the stage that produced it is fixed and `08-check` re-run
 

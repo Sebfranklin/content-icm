@@ -9,13 +9,15 @@ You follow them in order. You never skip one, and you never invent a stage.
    **Every path in every guide is written from the repo root**, never from the stage folder.
 2. When the guide names a `.example`, open it before writing that file and copy its shape. Shape is
    not a suggestion: a wrong shape fails the stage, a right one is accepted without discussion.
-3. Before each stage, and again after it, run the gate:
+3. The gate stops skipping, nothing more:
 
        hooks/guard.sh next runs/<id>            # the only folder you may work in
-       hooks/guard.sh check runs/<id> <stage>   # exit 1 means an earlier stage is unproven
+       hooks/guard.sh check runs/<id> <stage>   # exit 1 means an earlier stage left no file
+       hooks/guard.sh verify runs/<id>          # every stage left its file
 
-   When the last stage is done, prove the whole run: `hooks/guard.sh verify runs/<id>` — it checks
-the page, the MP4 and the pack really return 200.
+   **It does not judge quality.** Whether a script is good, a picture right, a caption in budget
+   or a pack identical is written in each guide's `DONE WHEN` and judged by a reviewer. If a
+   quality rule matters, it goes in the guide — never in a new script.
 
    When the stage passes its `DONE WHEN`, append one line to `runs/<id>/RECEIPT.md`:
    `07-assemble | done | out/main.mp4 | 2026-12-31`

@@ -37,6 +37,10 @@
 - [ ] `hooks/guard.sh verify runs/<id>` passes: page, MP4 (video formats) and `page/pack.zip` all return 200
 - [ ] the media sits inside `page/`, and `page-url.txt` holds the printed URL
 - [ ] the message carries that URL and is ready to send unchanged
+- [ ] every file in `page/` has a real `<a href="…">` in `page/index.html`, and the copy of
+  `main.mp4` (or the set of slides) is byte-identical to the one 08-check looked at
+- [ ] `pack.zip` holds the page and the caption, and what it holds is byte-identical to what the
+  page serves
 
 ## NEXT
 none — post the run. Append the topic to `library/topics-log.md`; if he changed anything during it,

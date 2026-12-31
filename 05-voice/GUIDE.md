@@ -25,6 +25,8 @@
 - [ ] `wpm` printed and between 170 and 200, or the suggested re-run was done
 - [ ] `stt-words.json` covers every spoken word, first word starting near 0
 - [ ] `voice.json` records `speed_factor`, and says the two paid calls were made
+- [ ] the mp3 is real (>1 KB), the first word starts under 0.5 s and the last ends within 1 s of
+  the voice duration
 
 ## NEXT
 `06-pictures/GUIDE.md`

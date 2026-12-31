@@ -31,7 +31,8 @@ with `mode: async`; the brief lives in `/tmp/delegate<n>.json`.
 | 13–16 | NOT PASS | stills had no identity checks; pillar and thread rules wrong |
 | 17 | NOT PASS → fixed in 49b7e1a | pack held a different page; stills checks unbound; dedupe too literal |
 | 18 | NOT PASS → fixed in 99079c5 | partial scene hash map, fuzzy shots-check, frames from anywhere, dedupe punctuation |
-| 19 | running | full scene coverage, RESULT: pass, frame_times, undated runs |
+| 19 | NOT PASS → fixed in bfcdd30 | shots-check undefined, frames taken on trust, duplicate slides |
+| 20 | running | shots-check shape, FLAGGED rule, frame re-extraction, distinct slides |
 
 ## Standing probes (all must hold after any change)
 
