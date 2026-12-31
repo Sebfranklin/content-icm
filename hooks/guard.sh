@@ -219,7 +219,7 @@ PY
 import re,sys,unicodedata
 t=open(sys.argv[1],encoding="utf-8").read()
 posts=[p for p in re.split(r"\n\s*\n", t.strip()) if p.strip()]
-if len(posts)<2: sys.exit(1)
+if not 3 <= len(posts) <= 15: sys.exit(1)   # a thread is 3+ posts, per platforms/x.md
 for p in posts:
     p=re.sub(r'https?://\S+', "x"*23, p)
     n=sum(2 if unicodedata.category(c) in ("So","Sk") else 1 for c in p)
