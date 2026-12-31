@@ -7,14 +7,16 @@
 ## DO
 1. **Flow only.** No Cloudflare, no image API, ever. Load the `google-flow` skill and follow it:
    `flow_browser.sh start|check|lock --owner <run>` and the Agent-mode brief. Never headless.
-2. **24 images, one film, in ONE Agent brief.** Not "about twenty", not sixteen: twenty-four
-   numbered scenes, all submitted together — that is the count the film is built from, because
-   fewer images is exactly the complaint the last films earned. Flow
-   generates the series in one go, so one brief means one consistent shoot. A second submit only
-   when the brief exceeds 4,000 characters (`wc -c`): scenes 1-12, then 13-24, and both batches
-   attach the same reference. Every generated image then becomes **2-3 cuts**
-   in the edit (a wide, a push, a detail crop), which is how a 75 s film reaches 40-60 cuts without
-   asking Flow for 60 pictures.
+2. **How many images: one per 1-2 seconds of speech, so 40-60 for an 80 s film** — the cadence
+   already written in `content-playbook` and `content-studio/skill/SKILL.md` ("one picture per
+   short spoken idea, 40-60 shots/cuts per 80 seconds"). Count from the script, never a round number.
+2b. **Flow generates at most 24 images per submit, and that is per generation, not per film.**
+   So a 40-60 image film is two or three Agent submissions: scenes 1-24, then 25-48, then the rest,
+   each carrying the same reference, the same project and the same Style Lock.
+2c. **Model is Nano Banana 2.1**, always (switch in-chat the moment Flow offers it; never Nano
+   Banana 3, never MiniMax, never Flux). One project across every batch keeps the shoot consistent.
+   A batch is also split when its brief passes 4,000 characters (`wc -c`), and every batch carries
+   the same reference.
 3. **Attach his reference every batch**: `assets/personal/stickman-ref.png`, recorded per batch in
    `reference-record.json`, and check it with `scripts/ref_check.py`.
 4. **Prompts are specific to the pixel.** Each one names, in this order: the subject and its
