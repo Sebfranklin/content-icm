@@ -26,7 +26,10 @@ hits=""
 for d in runs/*-"$slug"; do
   [ -d "$d" ] || continue
   stamp=$(basename "$d" | cut -c1-8)
-  if [ "$stamp" -ge "$cutoff" ] 2>/dev/null; then hits="$hits$d"$'\n'; fi
+  if [ "$stamp" -ge "$cutoff" ] 2>/dev/null; then
+    same=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("idea",""))' "$d/00-brief/brief.json" 2>/dev/null)
+    [ "$same" = "$idea" ] && hits="$hits$d"$'\n'
+  fi
 done
 if [ -n "$hits" ]; then
   echo "RESULT: run not started — an earlier run has the same idea:" >&2

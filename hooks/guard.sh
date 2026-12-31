@@ -38,7 +38,13 @@ required() {
     05-voice)      needs_voice "$fmt" && echo "05-voice/audio/vo-final.mp3 05-voice/audio/stt-words.json 05-voice/voice.json" ;;
     06-pictures)   needs_frames "$fmt" && echo "06-pictures/scene_01.jpg 06-pictures/prompts.md 06-pictures/shots-check.md" ;;
     07-assemble)   needs_video "$fmt" && echo "07-assemble/out/main.mp4 07-assemble/out/main-240p.mp4" ;;
-    08-check)      needs_frames "$fmt" && echo "08-check/checks.json 08-check/frames/frame-00.jpg 08-check/frames/frame-mid.jpg 08-check/frames/frame-end.jpg" ;;
+    77-never)      : ;;
+    08-check)
+      if needs_frames "$fmt"; then
+        echo "08-check/checks.json 08-check/frames/frame-00.jpg 08-check/frames/frame-mid.jpg 08-check/frames/frame-end.jpg"
+      else
+        echo "08-check/checks.json"
+      fi ;;
     09-deliver)    printf '09-deliver/page-url.txt 09-deliver/caption.md 09-deliver/message.md 09-deliver/page/index.html 09-deliver/page/pack.zip '
                    needs_video "$fmt" && printf '09-deliver/page/main.mp4 '
                    stills_only "$fmt" && printf '09-deliver/page/scene_01.jpg '
@@ -80,7 +86,17 @@ done_stage() {
       local acct pil
       acct=$(brief_get "$run" account); pil=$(brief_get "$run" pillar)
       [ -f "platforms/$acct.md" ] || return 1
-      grep -qi -- "$pil" "platforms/$acct.md" || return 1
+      python3 - "platforms/$acct.md" "$pil" <<'PY' || return 1
+import re,sys
+text=open(sys.argv[1]).read(); pil=sys.argv[2].strip()
+m=re.search(r"Pillars?[:\s]*(.+)", text)
+tokens=set()
+if m:
+    for tok in re.split(r"[,·]|\s{2,}", m.group(1)):
+        tok=tok.strip(" .`*").strip()
+        if tok: tokens.add(tok)
+sys.exit(0 if pil in tokens else 1)
+PY
       python3 - "$run/00-brief/brief.json" <<'PY' || return 1
 import json,sys
 b=json.load(open(sys.argv[1]))
@@ -122,6 +138,14 @@ sys.exit(0 if 0.8 <= float(v.get("speed_factor",0)) <= 1.5
          and 120 <= float(v.get("wpm",0)) <= 240 else 1)
 PY
       [ "$(stat -c%s "$run/05-voice/audio/vo-final.mp3" 2>/dev/null || echo 0)" -gt 1000 ] || return 1
+      python3 - "$run/05-voice/audio/stt-words.json" "$run/05-voice/voice.json" <<'PY' || return 1
+import json,sys
+try: words=json.load(open(sys.argv[1]))
+except Exception: sys.exit(1)
+v=json.load(open(sys.argv[2])); dur=float(v.get("duration_s",0))
+sys.exit(0 if (words and float(words[0].get("start",99)) < 0.5
+               and dur>0 and abs(float(words[-1].get("end",0))-dur) <= 1.0) else 1)
+PY
       python3 - "$run/05-voice/voice.json" "$(brief_get "$run" length_target_seconds)" <<'PY' || return 1
 import json,sys
 v=json.load(open(sys.argv[1])); d=float(v.get("duration_s",0)); w=float(v.get("wpm",0))
@@ -149,6 +173,19 @@ PY
       d=$(duration_of "$mp4"); [ -n "$d" ] || return 1
       ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 "$mp4" 2>/dev/null | grep -q audio || return 1
       [ "$(stat -c%s "$mp4")" -lt 25000000 ] || return 1
+      python3 - "$mp4" "$run/07-assemble/out/main-240p.mp4" <<'PY' || return 1
+import subprocess,sys
+def probe(p, sel):
+    return subprocess.run(["ffprobe","-v","error","-select_streams",sel,"-show_entries",
+                           "stream=height:format=duration","-of","default=nw=1:nk=1",p],
+                          capture_output=True,text=True).stdout.split()
+try:
+    main=probe(sys.argv[1],"v"); small=probe(sys.argv[2],"v")
+    h_small=int(small[0]); d_main=float(main[-1]); d_small=float(small[-1])
+except Exception:
+    sys.exit(1)
+sys.exit(0 if h_small <= 480 and abs(d_small-d_main) <= 1.0 else 1)
+PY
       wh=$(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 "$mp4" 2>/dev/null | head -1)
       br=$(brief_get "$run" ratio)
       python3 - "$wh" "${br:-9:16}" <<'PY' || return 1
@@ -208,7 +245,11 @@ PY
       if stills_only "$fmt"; then
         total_p=$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))))' "$run/03-script/scenes.json" 2>/dev/null) || return 1
         for n_p in $(seq 1 "${total_p:-0}"); do
-          [ -s "$run/09-deliver/page/scene_$(printf '%02d' "$n_p").jpg" ] || return 1
+          local nm a
+          nm=$(printf '%02d' "$n_p")
+          a=$(sha256sum "$run/09-deliver/page/scene_$nm.jpg" 2>/dev/null | cut -d' ' -f1)
+          [ -n "$a" ] || return 1
+          [ "$a" = "$(sha256sum "$run/06-pictures/scene_$nm.jpg" 2>/dev/null | cut -d' ' -f1)" ] || return 1
         done
       fi
       case "$fmt" in

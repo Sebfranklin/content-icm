@@ -17,7 +17,8 @@
 
 ## WRITES
 `runs/<id>/08-check/frames/frame-00.jpg`, `frame-mid.jpg`, `frame-end.jpg` · `checks.json`
-(the three names the gate looks for)
+(the three names the gate looks for). A text format writes `checks.json` with its weighted
+character count and no frames.
 
 ## DONE WHEN
 - [ ] every row in `checks.json` is a number or a yes/no with the file it came from

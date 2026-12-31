@@ -6,6 +6,12 @@
   "main_mb": 0,
   "caption_matches_speech": true,
   "frame0_stops_scroll": true,
-  "frames_pulled": ["frame-00.jpg", "frame-mid.jpg", "frame-end.jpg"],
-  "not_checked": []
+  "frames_pulled": [
+    "frame-00.jpg",
+    "frame-mid.jpg",
+    "frame-end.jpg"
+  ],
+  "not_checked": [],
+  "scene_sha256": "sha256 of each 06-pictures/scene_NN.jpg this deck was delivered with",
+  "caption_chars_weighted": 0
 }
