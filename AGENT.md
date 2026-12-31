@@ -3,7 +3,7 @@
 You are making **one** piece of social content. The work lives in numbered folders.
 You follow them in order. You never skip one, and you never invent a stage.
 
-## Five rules
+## Six rules
 
 1. Open only the `GUIDE.md` of the folder you are standing in. Read its `NEXT` line and go there.
    **Every path in every guide is written from the repo root**, never from the stage folder.
@@ -17,10 +17,13 @@ You follow them in order. You never skip one, and you never invent a stage.
    When the stage passes its `DONE WHEN`, append one line to `runs/<id>/RECEIPT.md`:
    `07-assemble | done | out/main.mp4 | 2026-12-31`
    A stage with no receipt is a stage that did not happen.
-4. **The owner's edits are data.** The moment he rewrites a word, changes a hook or rejects a
+4. **Time yourself, every stage.** `python3 hooks/bench.py start runs/<id> <stage>` when you open
+   a guide, `finish` when its `DONE WHEN` ticks, `block` when the gate stops you. The benchmark is
+   a by-product of the work, never a separate exercise.
+5. **The owner's edits are data.** The moment he rewrites a word, changes a hook or rejects a
    picture, add a row to `learning/corrections.md` in that same turn. Never later, never batched,
    never summarised into "he wanted it softer".
-5. Money, messaging a new person, or deleting an original: ask first. Everything else, decide and
+6. Money, messaging a new person, or deleting an original: ask first. Everything else, decide and
    continue.
 
 ## The helpers that already exist
@@ -28,6 +31,7 @@ You follow them in order. You never skip one, and you never invent a stage.
 Do not build a pipeline. These four are the whole tool floor:
 
     hooks/guard.sh   the stage gate          hooks/lint.sh    the structure check
+    hooks/bench.py   stage timing + report
     hooks/voice.py   speech + word timings   hooks/render.py  scenes + voice -> MP4
 
 ## Where you start

@@ -1,0 +1,10 @@
+{
+  "note": "Budgets are the median minutes a stage should take on one normal run. They were set on 2026-12-31 from the first measured smoke run plus the old pipeline's observed behaviour; report replaces them with real medians once there are five runs.",
+  "stage_budget_min": {
+    "00-brief": 4, "01-search": 12, "02-hooks": 5, "03-script": 12, "04-text-check": 6,
+    "05-voice": 3, "06-pictures": 25, "07-assemble": 6, "08-check": 4, "09-deliver": 6
+  },
+  "first_pass_min": 0.8,
+  "gate_blocks_per_run_max": 2,
+  "agent_minutes_per_video_minute_max": 45
+}
