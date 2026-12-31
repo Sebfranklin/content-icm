@@ -86,10 +86,18 @@ PYCHK
   esac
   case "$stage" in
     08-check)
-      [ "$(ls -1 "$run/08-check/frames" 2>/dev/null | wc -l)" -ge 3 ] || return 1 ;;
+      [ "$(ls -1 "$run/08-check/frames" 2>/dev/null | wc -l)" -ge 3 ] || return 1
+      python3 - "$run/08-check/checks.json" <<'PYCHK' || return 1
+import json,sys
+try: d=json.load(open(sys.argv[1]))
+except Exception: sys.exit(1)
+need=("duration_s","ratio","frames_pulled")
+sys.exit(0 if all(k in d for k in need) else 1)
+PYCHK
+      ;;
     06-pictures|09-deliver)
       # one picture per row in scenes.json, and the same count inside page/ for delivery
-      if needs_frames "$fmt"; then
+      if needs_frames "$fmt" && { [ "$stage" = "06-pictures" ] || ! needs_video "$fmt"; }; then
         local n total=0 have=0 dir
         total=$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))))' "$run/03-script/scenes.json" 2>/dev/null) || return 1
         [ "${total:-0}" -gt 0 ] || return 1
@@ -113,7 +121,13 @@ PYCHK
         ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 "$mp4" 2>/dev/null | grep -q audio || return 1
         nonempty "$run/07-assemble/out/main-240p.mp4" || return 1
         [ "$(stat -c%s "$mp4")" -lt 25000000 ] || return 1 ;;
-    09-deliver)    grep -qE 'https?://' "$run/09-deliver/page-url.txt" 2>/dev/null || return 1 ;;
+    09-deliver)
+        grep -qE 'https?://' "$run/09-deliver/page-url.txt" 2>/dev/null || return 1
+        local page="$run/09-deliver/page/index.html" f
+        for f in "$run/09-deliver/page/"*.mp4 "$run/09-deliver/page/"*.zip "$run/09-deliver/page"/scene_0*.jpg; do
+          [ -e "$f" ] || continue
+          grep -q "$(basename "$f")" "$page" || return 1
+        done ;;
   esac
   return 0
 }
@@ -146,19 +160,22 @@ if [ "$cmd" = "verify" ]; then
     grep -qF "$url" "$run/09-deliver/message.md" 2>/dev/null || {
       echo "RESULT: message.md does not carry $url" >&2; exit 1; }
   fi
+  pack="$run/09-deliver/page/pack.zip"
+  if [ -s "$pack" ]; then
+    for want in page/index.html caption.md page/pack.zip; do
+      unzip -l "$pack" 2>/dev/null | grep -q "$want" || {
+        echo "RESULT: pack.zip does not contain $want" >&2; exit 1; }
+    done
+    needs_video "$(run_format "$run")" && { unzip -l "$pack" | grep -q "page/main.mp4" || {
+      echo "RESULT: pack.zip does not contain page/main.mp4" >&2; exit 1; }; }
+    needs_frames "$(run_format "$run")" && ! needs_video "$(run_format "$run")" && {
+      unzip -l "$pack" | grep -q "page/scene_01.jpg" || {
+        echo "RESULT: pack.zip does not contain page/scene_01.jpg" >&2; exit 1; }; }
+  fi
   if [ "${3:-}" != "--no-net" ] && [ -n "$url" ]; then
     urls="$url $url/pack.zip"
     needs_video "$(run_format "$run")" && urls="$urls $url/main.mp4"
-    needs_frames "$(run_format "$run")" && urls="$urls $url/scene_01.jpg"
-    pack="$run/09-deliver/page/pack.zip"
-    if [ -s "$pack" ]; then
-      for want in page/index.html caption.md page/pack.zip; do
-        unzip -l "$pack" 2>/dev/null | grep -q "$want" || {
-          echo "RESULT: pack.zip does not contain $want" >&2; exit 1; }
-      done
-      needs_video "$(run_format "$run")" && { unzip -l "$pack" | grep -q "page/main.mp4" || {
-        echo "RESULT: pack.zip does not contain page/main.mp4" >&2; exit 1; }; }
-    fi
+    { needs_frames "$(run_format "$run")" && ! needs_video "$(run_format "$run")"; } && urls="$urls $url/scene_01.jpg"
     for u in $urls; do
       code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$u" 2>/dev/null)
       if [ "$code" != "200" ]; then echo "RESULT: $u returned $code, not 200" >&2; exit 1; fi

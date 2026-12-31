@@ -1,7 +1,7 @@
 # 09-deliver — one page, one button, one message
 
 ## READS
-`runs/<id>/07-assemble/out/` (video formats) · `runs/<id>/08-check/checks.json`
+`runs/<id>/07-assemble/out/` (video formats) · `runs/<id>/08-check/checks.json` (formats with a rendered picture)
 `runs/<id>/00-brief/brief.json` · `platforms/<account>.md` · `platforms/<platform>.md`
 
 ## DO

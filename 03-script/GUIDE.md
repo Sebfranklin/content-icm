@@ -24,7 +24,7 @@ headings — 05-voice reads it) · `runs/<id>/03-script/scenes.json` · `runs/<i
 ## DONE WHEN
 - [ ] video formats: reads aloud within 15% of `length_target_seconds`; text formats: length per
   `platforms/<platform>.md` (280 characters for a post, 6-10 posts for a thread)
-- [ ] every claim row has a URL that exists in `01-search/facts.json`
+- [ ] every claim row has a URL that exists in `runs/<id>/01-search/facts.json`
 - [ ] scenes cover every spoken line, in order, no line with two pictures and no picture twice
 - [ ] `script-direct.txt` holds the spoken words only, so TTS never reads a heading aloud
 - [ ] complete sentences; nothing that sounds like an ad
