@@ -1,10 +1,13 @@
 # 06-pictures — one frame per scene
 
 ## READS
-`runs/<id>/03-script/scenes.json` · `runs/<id>/05-voice/audio/stt-words.json`
+`runs/<id>/03-script/scenes.json` (its `seconds` field sets each frame's time; for a video the
+`runs/<id>/05-voice/audio/stt-words.json` refines it)
 `prompts.example.md` · `CONTEXT.md` (stickman rule) · `platforms/<account>.md`
 
 ## DO
+0. Stills formats only (`carousel`, `single_card`). For `x_post` or `x_thread`, write
+   `06-pictures | skipped | text format` into the receipt and go to `NEXT`.
 1. Write every prompt first, all of them, before generating anything; show them as one code block.
 2. Each prompt carries: ratio from `runs/<id>/00-brief/brief.json`, one visual world across the
    deck, the style, "no text, no logos", and where the empty space sits for the caption.

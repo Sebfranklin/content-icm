@@ -14,11 +14,15 @@ You follow them in order. You never skip one, and you never invent a stage.
        hooks/guard.sh next runs/<id>            # the only folder you may work in
        hooks/guard.sh check runs/<id> <stage>   # exit 1 means an earlier stage is unproven
 
+   When the last stage is done, prove the whole run: `hooks/guard.sh verify runs/<id>` — it checks
+the page, the MP4 and the pack really return 200.
+
    When the stage passes its `DONE WHEN`, append one line to `runs/<id>/RECEIPT.md`:
    `07-assemble | done | out/main.mp4 | 2026-12-31`
    A stage with no receipt is a stage that did not happen.
 4. **Time yourself, every stage.** `python3 hooks/bench.py start runs/<id> <stage>` when you open
-   a guide, `finish` when its `DONE WHEN` ticks, `block` when the gate stops you. The benchmark is
+   a guide, `finish` when its `DONE WHEN` ticks, and
+   `python3 hooks/bench.py block runs/<id> <stage> "why the gate stopped you"` when it does. The benchmark is
    a by-product of the work, never a separate exercise.
 5. **The owner's edits are data.** The moment he rewrites a word, changes a hook or rejects a
    picture, add a row to `learning/corrections.md` in that same turn. Never later, never batched,

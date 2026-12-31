@@ -19,6 +19,7 @@
 ## WRITES
 `runs/<id>/03-script/script.md` · `runs/<id>/03-script/script-direct.txt` (spoken text only, no
 headings — 05-voice reads it) · `runs/<id>/03-script/scenes.json` · `runs/<id>/03-script/claims.json`
+(shape from `claims.example.json`)
 
 ## DONE WHEN
 - [ ] video formats: reads aloud within 15% of `length_target_seconds`; text formats: length per

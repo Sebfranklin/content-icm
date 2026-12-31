@@ -32,8 +32,8 @@ required() {   # echoes the space-separated artefacts a stage must leave behind
     06-pictures)   needs_frames "$fmt" && echo "06-pictures/scene_01.jpg" ;;
     07-assemble)   needs_video  "$fmt" && echo "07-assemble/out/main.mp4" ;;
     08-check)      echo "08-check/checks.json" ;;
-    09-deliver)    printf '09-deliver/page-url.txt 09-deliver/caption.md 09-deliver/message.md 09-deliver/page/index.html '
-                   needs_video "$fmt" && printf '09-deliver/page/main.mp4 09-deliver/page/pack.zip '
+    09-deliver)    printf '09-deliver/page-url.txt 09-deliver/caption.md 09-deliver/message.md 09-deliver/page/index.html 09-deliver/page/pack.zip '
+                   needs_video "$fmt" && printf '09-deliver/page/main.mp4 '
                    echo ;;
   esac
 }
@@ -56,7 +56,10 @@ done_stage() {
   done
   case "$stage" in
     04-text-check) grep -q '"script": *"pass"' "$run/04-text-check/verdict.json" 2>/dev/null || return 1 ;;
-    07-assemble)   ffprobe -v error -show_entries format=duration "$run/07-assemble/out/main.mp4" >/dev/null 2>&1 || return 1 ;;
+    07-assemble)
+        local mp4="$run/07-assemble/out/main.mp4"
+        ffprobe -v error -show_entries format=duration "$mp4" >/dev/null 2>&1 || return 1
+        ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 "$mp4" 2>/dev/null | grep -q audio || return 1 ;;
     09-deliver)    grep -qE 'https?://' "$run/09-deliver/page-url.txt" 2>/dev/null || return 1 ;;
   esac
   return 0
@@ -72,9 +75,32 @@ if [ "$cmd" = "next" ]; then
   echo "all stages done"; exit 0
 fi
 
+if [ "$cmd" = "verify" ]; then
+  # every stage, last included: this is the only command that can say "done"
+  for s in "${STAGES[@]}"; do
+    if ! done_stage "$run" "$s"; then
+      echo "RESULT: $s is not proven — $(required "$s" "$(run_format "$run")")" >&2
+      exit 1
+    fi
+  done
+  url=$(grep -oE 'https?://[^ ]+' "$run/09-deliver/page-url.txt" 2>/dev/null | head -1)
+  if [ "${3:-}" != "--no-net" ] && [ -n "$url" ]; then
+    for u in "$url" "$url/main.mp4" "$url/pack.zip"; do
+      code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$u" 2>/dev/null)
+      if [ "$code" != "200" ]; then echo "RESULT: $u returned $code, not 200" >&2; exit 1; fi
+    done
+  fi
+  if [ "${3:-}" = "--no-net" ]; then
+    echo "RESULT: run verified — every stage proven (network checks skipped with --no-net)"
+  else
+    echo "RESULT: run verified — every stage proven, page and files return 200"
+  fi
+  exit 0
+fi
+
 if [ "$cmd" = "check" ]; then
   for s in "${STAGES[@]}"; do
-    if [ "$s" = "$want" ]; then echo "RESULT: $want is open"; exit 0; fi
+    if [ "$s" = "$want" ]; then echo "RESULT: $want is open — every earlier stage proven"; exit 0; fi
     if ! done_stage "$run" "$s"; then
       echo "RESULT: blocked — $s is unproven (receipt, artefact, emptiness or content): $(required "$s" "$(run_format "$run")")" >&2
       exit 1

@@ -26,7 +26,7 @@
 `page/pack.zip` · `page-url.txt`
 
 ## DONE WHEN
-- [ ] page, MP4 (video formats) and `page/pack.zip` all return 200
+- [ ] `hooks/guard.sh verify runs/<id>` passes: page, MP4 (video formats) and `page/pack.zip` all return 200
 - [ ] the media sits inside `page/`, and `page-url.txt` holds the printed URL
 - [ ] the message carries that URL and is ready to send unchanged
 

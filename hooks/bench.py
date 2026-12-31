@@ -154,6 +154,11 @@ def cmd_report(as_json: bool) -> int:
         "agent_minutes_per_video_minute": round(total_seconds / (total_video / 60), 1) if total_video else None,
         "artefact_mb_total": round(size_bytes / 1e6, 1),
         "gate_blocks": blocks,
+        "gate_blocks_max": base.get("gate_blocks_per_run_max"),
+        "gate_blocks_over": bool(base.get("gate_blocks_per_run_max")) and blocks > base["gate_blocks_per_run_max"],
+        "minutes_per_video_over": (
+            bool(base.get("agent_minutes_per_video_minute_max") and total_video)
+            and (total_seconds / (total_video / 60)) > base["agent_minutes_per_video_minute_max"]),
         "stages": rows_out,
     }
     if as_json:
@@ -175,7 +180,17 @@ def cmd_report(as_json: bool) -> int:
     print(f"finished video seconds   {summary['video_seconds_total']}")
     print(f"minutes per video minute {summary['agent_minutes_per_video_minute']}")
     print(f"artefacts                {summary['artefact_mb_total']} MB")
-    print(f"gate blocks              {summary['gate_blocks']}")
+    print(f"gate blocks              {summary['gate_blocks']}"
+          + (f"  (max {summary['gate_blocks_max']})" if summary['gate_blocks_max'] else ""))
+    over = []
+    if summary["gate_blocks_over"]:
+        over.append("too many gate blocks")
+    if summary["minutes_per_video_over"]:
+        over.append("agent minutes per video minute over budget")
+    for row in rows_out:
+        if row["over_budget"]:
+            over.append(f"{row['stage']} over its time budget")
+    print("VERDICT: " + ("; ".join(over) if over else "within budget"))
     return 0
 
 
