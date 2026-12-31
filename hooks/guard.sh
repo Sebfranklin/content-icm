@@ -179,7 +179,8 @@ text=open(sys.argv[1]).read(); want=int(sys.argv[2])
 lines=[l for l in text.splitlines() if re.match(r"^\s*\d+[.)]\s+\S", l)]
 sys.exit(0 if len(lines)>=want else 1)
 PY
-      grep -qiE "match|flag|ok|pass" "$run/06-pictures/shots-check.md" || return 1
+      grep -qE "^RESULT: *pass$" "$run/06-pictures/shots-check.md" || return 1
+      grep -qiE "\b(not|no |broken|mismatch|flagged|fail)" "$run/06-pictures/shots-check.md" && return 1
       for n_p in $(seq 1 "$total_p"); do
         [ -s "$run/06-pictures/scene_$(printf '%02d' "$n_p").jpg" ] \
           || [ -s "$run/06-pictures/scene_$(printf '%02d' "$n_p").png" ] || return 1
@@ -236,21 +237,25 @@ else:                                  # a text run has no picture; it has a len
     sys.exit(0)
 if d.get("frame0_stops_scroll") is not True: sys.exit(1)
 if len(frames) < 3: sys.exit(1)
+times=d.get("frame_times")
+if not isinstance(times,list) or len(times)!=len(frames): sys.exit(1)
 paths=[os.path.join(fdir,f) for f in frames]
 if not all(os.path.exists(p) for p in paths): sys.exit(1)
 import hashlib
 if len({hashlib.sha256(open(p,"rb").read()).hexdigest() for p in paths}) < 3: sys.exit(1)
-sys.exit(0)
+sys.exit(0 if all(isinstance(x,(int,float)) for x in times) else 1)
 PY
       if stills_only "$fmt"; then
-        python3 - "$run/08-check/checks.json" "$run/06-pictures" <<'PY' || return 1
+        python3 - "$run/08-check/checks.json" "$run/06-pictures" "$run/03-script/scenes.json" <<'PY' || return 1
 import hashlib,json,os,re,sys
 d=json.load(open(sys.argv[1])); base=sys.argv[2]
 m=d.get("scene_sha256")
 if not isinstance(m,dict) or not m: sys.exit(1)
+pics={n for n in os.listdir(base) if re.fullmatch(r"scene_\d{2}\.jpg", n)}
+if set(m)!=pics: sys.exit(1)                                  # every picture, no extras
+if len(pics)!=len(json.load(open(sys.argv[3]))): sys.exit(1)  # one picture per scene
 for name,sha in m.items():
     p=os.path.join(base,name)
-    if not re.fullmatch(r"scene_\d{2}\.jpg", name) or not os.path.exists(p): sys.exit(1)
     if hashlib.sha256(open(p,"rb").read()).hexdigest()!=sha: sys.exit(1)
 sys.exit(0)
 PY
@@ -264,7 +269,13 @@ PY
 import json,sys
 d=json.load(open(sys.argv[1])); real=float(sys.argv[2] or 0); sha=sys.argv[3]
 claimed=float(d.get("duration_s",0))
-sys.exit(0 if 0 < claimed and abs(claimed-real) <= 1.0 and d.get("film_sha256")==sha else 1)
+if not (0 < claimed and abs(claimed-real) <= 1.0 and d.get("film_sha256")==sha): sys.exit(1)
+ts=sorted(float(x) for x in (d.get("frame_times") or []))
+if len(ts)<3 or real<=0: sys.exit(1)
+if not (0 <= ts[0] < 0.34*real): sys.exit(1)         # start
+if not (0.34*real <= ts[1] <= 0.66*real): sys.exit(1) # middle
+if not (0.66*real < ts[-1] <= real): sys.exit(1)      # end
+sys.exit(0)
 PY
       fi ;;
     09-deliver)

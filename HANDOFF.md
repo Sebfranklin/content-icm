@@ -29,7 +29,8 @@ with `mode: async`; the brief lives in `/tmp/delegate<n>.json`.
 | 6–8 | NOT PASS | verify only knew video; placeholders passed as proof |
 | 9–12 | NOT PASS | the film checked was not the film delivered |
 | 13–16 | NOT PASS | stills had no identity checks; pillar and thread rules wrong |
-| 17 | running | duplicate guard, pillar tokens, text length, pack completeness |
+| 17 | NOT PASS → fixed in 49b7e1a | pack held a different page; stills checks unbound; dedupe too literal |
+| 18 | running | pack identity, scene hashes, distinct frames, stage guides |
 
 ## Standing probes (all must hold after any change)
 

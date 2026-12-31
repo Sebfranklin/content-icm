@@ -15,5 +15,10 @@
   "scene_sha256": {
     "scene_01.jpg": "sha256 of 06-pictures/scene_01.jpg at check time"
   },
-  "caption_chars_weighted": 0
+  "caption_chars_weighted": 0,
+  "frame_times": [
+    0.5,
+    4.0,
+    8.5
+  ]
 }

@@ -33,9 +33,12 @@ for b in runs/*/00-brief/brief.json; do
   [ -f "$b" ] || continue
   d=$(dirname "$(dirname "$b")")
   rd=$(basename "$d" | cut -c1-8)
-  [ "$rd" -ge "$cutoff" ] 2>/dev/null || continue
-  same=$(python3 -c 'import json,re,sys;print(re.sub(r"\s+"," ",json.load(open(sys.argv[1])).get("idea","")).strip().casefold())' "$b" 2>/dev/null)
-  want=$(printf '%s' "$idea" | tr -s '[:space:]' ' ' | sed 's/^ //;s/ $//' | tr '[:upper:]' '[:lower:]')
+  case "$rd" in
+    [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) [ "$rd" -ge "$cutoff" ] || continue ;;
+    *) : ;;   # not a dated folder: treat it as a candidate rather than skipping it
+  esac
+  same=$(python3 -c 'import json,re,sys;t=json.load(open(sys.argv[1])).get("idea","");print(re.sub(r"\s+"," ",t).strip().rstrip(".!?,;:").casefold())' "$b" 2>/dev/null)
+  want=$(printf '%s' "$idea" | tr -s '[:space:]' ' ' | sed 's/^ //;s/ $//;s/[.!?,;:]$//' | tr '[:upper:]' '[:lower:]')
   [ "$same" = "$want" ] && hits="$hits$d"$'\n'
 done
 if [ -n "$hits" ]; then

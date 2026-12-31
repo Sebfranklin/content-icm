@@ -23,6 +23,8 @@ character count and no frames.
 ## DONE WHEN
 - [ ] every row in `checks.json` is a number or a yes/no with the file it came from
 - [ ] `film_sha256` is the film you actually looked at, so a re-render invalidates this stage
+- [ ] `frame_times` records when each frame was pulled: one from the start third, one from the
+  middle, one from the end third
 - [ ] no check was written from assumption
 - [ ] if anything failed, the stage that produced it is fixed and `08-check` re-run
 
