@@ -21,6 +21,7 @@
 
 ## DONE WHEN
 - [ ] every row in `checks.json` is a number or a yes/no with the file it came from
+- [ ] `film_sha256` is the film you actually looked at, so a re-render invalidates this stage
 - [ ] no check was written from assumption
 - [ ] if anything failed, the stage that produced it is fixed and `08-check` re-run
 

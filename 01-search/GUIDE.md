@@ -7,8 +7,7 @@
 ## DO
 1. **Duplicate check first.** Search `library/topics-log.md` and `library/hooks-log.md` for this
    idea. A hit means say so and stop — he decides whether it is a repeat.
-2. **What people search.** Real query phrasing, not invented keywords. `monid run -p tinyfish
-   -e /free/search` for the web; `-p sft -e /free/tiktok/search` and `/free/x/search` for social.
+2. **What people search.** Real query phrasing, not invented keywords. `monid run -p tinyfish -e /free/search -i '{"queryParams":{"query":"<the queries>"}}'` for the web; `-p sft -e /free/tiktok/search` and `/free/x/search` for social.
 3. **What already worked.** Top posts in this niche, last 3 months, sorted by likes; note the
    promise each one made. This is evidence, not inspiration.
 4. **Facts with numbers.** Prefer a stat, a named study, a before/after. Snippet is a lead —

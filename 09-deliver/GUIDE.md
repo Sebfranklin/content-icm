@@ -5,8 +5,9 @@
 `runs/<id>/00-brief/brief.json` · `platforms/<account>.md` · `platforms/<platform>.md`
 
 ## DO
-1. Caption first: the line that survives the fold, then body, then the ask, three hashtags on a
-   second line. `runs/<id>/09-deliver/caption.md`.
+1. Caption first: the line that survives the fold, then the body, then the ask. Hashtags and their
+   count come from `platforms/<platform>.md` (Instagram three on the second line, X none) — never
+   restated here. `runs/<id>/09-deliver/caption.md`.
 2. The message is written **after** the page exists, because it must carry the URL — step 6.
 3. Build the page **with the media inside it** — the publisher walks only the folder it is given:
    `mkdir -p runs/<id>/09-deliver/page`

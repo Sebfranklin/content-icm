@@ -77,6 +77,10 @@ done_stage() {
   local total_p n_p
   case "$stage" in
     00-brief)
+      local acct pil
+      acct=$(brief_get "$run" account); pil=$(brief_get "$run" pillar)
+      [ -f "platforms/$acct.md" ] || return 1
+      grep -qi -- "$pil" "platforms/$acct.md" || return 1
       python3 - "$run/00-brief/brief.json" <<'PY' || return 1
 import json,sys
 b=json.load(open(sys.argv[1]))
@@ -118,6 +122,13 @@ sys.exit(0 if 0.8 <= float(v.get("speed_factor",0)) <= 1.5
          and 120 <= float(v.get("wpm",0)) <= 240 else 1)
 PY
       [ "$(stat -c%s "$run/05-voice/audio/vo-final.mp3" 2>/dev/null || echo 0)" -gt 1000 ] || return 1
+      python3 - "$run/05-voice/voice.json" "$(brief_get "$run" length_target_seconds)" <<'PY' || return 1
+import json,sys
+v=json.load(open(sys.argv[1])); d=float(v.get("duration_s",0)); w=float(v.get("wpm",0))
+target=float(sys.argv[2] or 0)
+ok = (170 <= w <= 200) and (abs(d-target) <= 0.15*target if target > 0 else d > 0)
+sys.exit(0 if ok else 1)
+PY
       ;;
     06-pictures)
       total_p=$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))))' "$run/03-script/scenes.json" 2>/dev/null) || return 1
@@ -156,22 +167,24 @@ PY
       fi ;;
     08-check)
       local film_ratio chk_ratio
-      python3 - "$run/08-check/checks.json" "$run/08-check/frames" <<'PY' || return 1
+      python3 - "$run/08-check/checks.json" "$run/08-check/frames" "$fmt" <<'PY' || return 1
 import json,os,sys
-d=json.load(open(sys.argv[1])); fdir=sys.argv[2]
+d=json.load(open(sys.argv[1])); fdir=sys.argv[2]; fmt=sys.argv[3]
 frames=d.get("frames_pulled") or []
-sys.exit(0 if (d.get("caption_matches_speech") is True and d.get("frame0_stops_scroll") is True
+speech_ok = (d.get("caption_matches_speech") is True) if fmt=="short_video" else True
+sys.exit(0 if (speech_ok and d.get("frame0_stops_scroll") is True
                and len(frames)>=3 and all(os.path.exists(os.path.join(fdir,f)) for f in frames)) else 1)
 PY
       film_ratio=$(brief_get "$run" ratio)
       chk_ratio=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("ratio",""))' "$run/08-check/checks.json" 2>/dev/null)
       [ -z "$film_ratio" ] || [ "$chk_ratio" = "$film_ratio" ] || return 1
       if needs_video "$fmt"; then
-        python3 - "$run/08-check/checks.json" "$(duration_of "$run/07-assemble/out/main.mp4")" <<'PY' || return 1
+        python3 - "$run/08-check/checks.json" "$(duration_of "$run/07-assemble/out/main.mp4")" \
+                 "$(sha256sum "$run/07-assemble/out/main.mp4" | cut -d' ' -f1)" <<'PY' || return 1
 import json,sys
-d=json.load(open(sys.argv[1])); real=float(sys.argv[2] or 0)
+d=json.load(open(sys.argv[1])); real=float(sys.argv[2] or 0); sha=sys.argv[3]
 claimed=float(d.get("duration_s",0))
-sys.exit(0 if 0 < claimed and abs(claimed-real) <= 1.0 else 1)
+sys.exit(0 if 0 < claimed and abs(claimed-real) <= 1.0 and d.get("film_sha256")==sha else 1)
 PY
       fi ;;
     09-deliver)
@@ -238,14 +251,21 @@ if [ "$cmd" = "verify" ]; then
   grep -qF "$url" "$run/09-deliver/message.md" 2>/dev/null || {
     echo "RESULT: message.md does not carry $url" >&2; exit 1; }
   pack="$run/09-deliver/page/pack.zip"
-  for want_in in page/index.html caption.md page/pack.zip; do
-    unzip -l "$pack" 2>/dev/null | grep -q "$want_in" || {
+  entries=$(unzip -Z1 "$pack" 2>/dev/null)
+  for want_in in page/index.html caption.md; do
+    printf '%s\n' "$entries" | grep -qx "$want_in" || {
       echo "RESULT: pack.zip does not contain $want_in" >&2; exit 1; }
   done
-  needs_video "$(run_format "$run")" && { unzip -l "$pack" | grep -q "page/main.mp4" || {
-    echo "RESULT: pack.zip does not contain page/main.mp4" >&2; exit 1; }; }
-  stills_only "$(run_format "$run")" && { unzip -l "$pack" | grep -q "page/scene_01.jpg" || {
-    echo "RESULT: pack.zip does not contain page/scene_01.jpg" >&2; exit 1; }; }
+  if needs_video "$(run_format "$run")"; then
+    printf '%s\n' "$entries" | grep -qx "page/main.mp4" || {
+      echo "RESULT: pack.zip does not contain page/main.mp4" >&2; exit 1; }
+    packed_sha=$(unzip -p "$pack" page/main.mp4 2>/dev/null | sha256sum | cut -d' ' -f1)
+    [ "$packed_sha" = "$(sha256sum "$run/07-assemble/out/main.mp4" | cut -d' ' -f1)" ] || {
+      echo "RESULT: the film inside pack.zip is not the rendered film" >&2; exit 1; }
+  fi
+  stills_only "$(run_format "$run")" && {
+    printf '%s\n' "$entries" | grep -qx "page/scene_01.jpg" || {
+      echo "RESULT: pack.zip does not contain page/scene_01.jpg" >&2; exit 1; }; }
   if [ "${3:-}" != "--no-net" ]; then
     urls="$url $url/pack.zip"
     needs_video "$(run_format "$run")" && urls="$urls $url/main.mp4"

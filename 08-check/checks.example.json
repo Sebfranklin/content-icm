@@ -1,4 +1,5 @@
 {
+  "film_sha256": "sha256 of 07-assemble/out/main.mp4 when these frames were pulled",
   "duration_s": 0,
   "wpm": 0,
   "ratio": "9:16",
