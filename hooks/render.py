@@ -120,7 +120,9 @@ def main() -> int:
     for i, (p, d) in enumerate(zip(pics, times)):
         clip = os.path.join(tmp, f"{i:03d}.mp4")
         # slow push-in so a still frame does not read as a dead slide
-        vf = (f"scale={width*2}:-2,zoompan=z='min(zoom+0.0009,1.08)':d={int(d*25)}:"
+        # d=1: one output frame per input frame. The loop above supplies the frames,
+        # so the clip lasts -t seconds instead of d*seconds (the 225 s bug).
+        vf = (f"scale={width*2}:-2,zoompan=z='min(1.08,1+0.0009*in)':d=1:"
               f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':s={width}x{height}:fps=25,setsar=1")
         sh(["ffmpeg", "-y", "-loop", "1", "-t", f"{d:.2f}", "-i", p, "-vf", vf,
             "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p", clip])

@@ -46,7 +46,10 @@ ratio = {"short_video": "9:16", "carousel": "4:5", "single_card": "4:5",
 plat = {"x_post": ["x"], "x_thread": ["x"]}.get(fmt, ["tiktok", "instagram"])
 b.update(run=rid, account=account, format=fmt, idea=idea, pillar="", ratio=ratio,
          platform=plat, promise="", audience="", must_say=[], must_not=[],
-         length_target_seconds=75 if fmt == "short_video" else 0)
+         length_target_seconds={"short_video": 75, "carousel": 0, "single_card": 0,
+                                "x_post": 0, "x_thread": 0}.get(fmt, 75))
+# words, not seconds, are the real target for text formats: carousel 120-300,
+# x_post 280 characters, x_thread 6-10 posts. short_video keeps its seconds.
 p.write_text(json.dumps(b, indent=2) + "\n")
 PY
 

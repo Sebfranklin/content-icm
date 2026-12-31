@@ -11,7 +11,10 @@
    so a download button pointing outside `page/` is a 404:
    `mkdir -p runs/<id>/09-deliver/page` then copy `main.mp4` and the pack zip into it, and write
    `page/index.html` with a direct download button for each.
-3. Publish: `node /data/home/your-setup/scripts/deploy/here-now.mjs runs/<id>/09-deliver/page --name "<title>"`
+3. Pack and publish, keeping the URL the publisher prints:
+       (cd runs/<id>/09-deliver && zip -qr pack.zip page caption.md message.md)
+       node /data/home/your-setup/scripts/deploy/here-now.mjs runs/<id>/09-deliver/page --name "<title>" \
+         | tee runs/<id>/09-deliver/page-url.txt
 4. Verify all three with `curl -sI` and note the 24 h expiry; a new visible revision gets a new
    folder and a new link, never an overwritten page.
 5. Deliver with the message: page link, the site link where relevant, and copy-paste text.

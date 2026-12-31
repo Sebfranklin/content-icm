@@ -16,11 +16,12 @@
 5. Show the script in chat, plain, with the beat sheet under it.
 
 ## WRITES
-`runs/<id>/03-script/script.md` · `script-direct.txt` (the spoken text only, no headings —
-05-voice reads it) · `scenes.json` · `claims.json`
+`runs/<id>/03-script/script.md` · `runs/<id>/03-script/script-direct.txt` (spoken text only, no
+headings — 05-voice reads it) · `runs/<id>/03-script/scenes.json` · `runs/<id>/03-script/claims.json`
 
 ## DONE WHEN
-- [ ] reads aloud in the target time at a natural pace
+- [ ] video formats: reads aloud within 15% of `length_target_seconds`; text formats: length per
+  `platforms/<platform>.md` (280 characters for a post, 6-10 posts for a thread)
 - [ ] every claim row has a URL that exists in `01-search/facts.json`
 - [ ] scenes cover every spoken line, in order, no line with two pictures and no picture twice
 - [ ] `script-direct.txt` holds the spoken words only, so TTS never reads a heading aloud

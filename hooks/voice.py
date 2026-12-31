@@ -117,7 +117,7 @@ def main() -> int:
 
     spoken = len(text.split())
     wpm = round(spoken / (duration / 60)) if duration else 0
-    report = {"voice_id": a.voice, "speed": a.speed, "wpm": wpm,
+    report = {"voice_id": a.voice, "speed_factor": a.speed, "wpm": wpm,
               "duration_s": round(duration, 2), "words": len(w),
               "stt_words": "audio/stt-words.json", "generated": __import__("datetime").date.today().isoformat()}
     with open(os.path.join(a.run, "05-voice", "voice.json"), "w", encoding="utf-8") as f:
