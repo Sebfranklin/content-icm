@@ -151,7 +151,7 @@ def main() -> int:
             vf = (f"scale={int(W*1.35)}:{int(H*1.35)}:force_original_aspect_ratio=increase,"
                   f"crop={int(W*1.35)}:{int(H*1.35)},zoompan=z='{z}':d=1:x='iw/2-(iw/zoom/2)':"
                   f"y='ih/2-(ih/zoom/2)':s={W}x{H}:fps=25,setsar=1")
-            sh("ffmpeg", "-y", "-threads", "2", "-loop", "1", "-t", f"{cut_len:.3f}", "-i", src,
+            sh("ffmpeg", "-y", "-threads", "2", "-loop", "1", "-t", f"{cut_len + gap:.3f}", "-i", src,
                "-vf", vf, "-c:v", "libx264", "-preset", "ultrafast", "-crf", "21",
                "-pix_fmt", "yuv420p", clip)
             clips.append(clip)
@@ -166,7 +166,7 @@ def main() -> int:
         off = acc - gap
         filt.append(f"{prev}[{i}:v]xfade=transition=fade:duration={gap}:offset={off:.3f}[v{i}]")
         prev = f"[v{i}]"
-        acc += clip_holds[i] - gap
+        acc += clip_holds[i]   # the fade overlaps into each clip's own tail: subtracting gap here per clip stole 0.45s x every cut and cut the film to 45.6s against a 73s voice
     ass = f"{out}/captions.ass"
     captions(words, ass, W, H, overlay_events(scenes, holds, W, H))
     filt.append(f"{prev}ass={os.path.abspath(ass)}[vout]")
