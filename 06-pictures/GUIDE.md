@@ -7,7 +7,9 @@
 ## DO
 1. **Flow only.** No Cloudflare, no image API, ever. Load the `google-flow` skill and follow it:
    `flow_browser.sh start|check|lock --owner <run>` and the Agent-mode brief. Never headless.
-2. **Submit the whole film as ONE Agent brief: all 20-24 numbered scenes in a single submit.** Flow
+2. **24 images, one film, in ONE Agent brief.** Not "about twenty", not sixteen: twenty-four
+   numbered scenes, all submitted together — that is the count the film is built from, because
+   fewer images is exactly the complaint the last films earned. Flow
    generates the series in one go, so one brief means one consistent shoot. A second submit only
    when the brief exceeds 4,000 characters (`wc -c`): scenes 1-12, then 13-24, and both batches
    attach the same reference. Every generated image then becomes **2-3 cuts**
@@ -29,7 +31,7 @@
 
 ## DONE WHEN
 - [ ] every image came from Flow, and the run's project URL is written down
-- [ ] 20-24 images from **one** Agent brief (or two only for the 4,000-character split), each
+- [ ] **24** images from **one** Agent brief (or two only for the 4,000-character split), each
   numbered scene carrying subject, layers, light, lens, palette and type space
 - [ ] the reference was attached in every batch and `ref_check.py` passes
 - [ ] no image carries text or a logo (checked from the prompts, never by opening a file)
