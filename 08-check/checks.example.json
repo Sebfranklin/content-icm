@@ -12,6 +12,8 @@
     "frame-end.jpg"
   ],
   "not_checked": [],
-  "scene_sha256": "sha256 of each 06-pictures/scene_NN.jpg this deck was delivered with",
+  "scene_sha256": {
+    "scene_01.jpg": "sha256 of 06-pictures/scene_01.jpg at check time"
+  },
   "caption_chars_weighted": 0
 }

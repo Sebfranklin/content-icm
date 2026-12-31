@@ -236,8 +236,25 @@ else:                                  # a text run has no picture; it has a len
     sys.exit(0)
 if d.get("frame0_stops_scroll") is not True: sys.exit(1)
 if len(frames) < 3: sys.exit(1)
-sys.exit(0 if all(os.path.exists(os.path.join(fdir,f)) for f in frames) else 1)
+paths=[os.path.join(fdir,f) for f in frames]
+if not all(os.path.exists(p) for p in paths): sys.exit(1)
+import hashlib
+if len({hashlib.sha256(open(p,"rb").read()).hexdigest() for p in paths}) < 3: sys.exit(1)
+sys.exit(0)
 PY
+      if stills_only "$fmt"; then
+        python3 - "$run/08-check/checks.json" "$run/06-pictures" <<'PY' || return 1
+import hashlib,json,os,re,sys
+d=json.load(open(sys.argv[1])); base=sys.argv[2]
+m=d.get("scene_sha256")
+if not isinstance(m,dict) or not m: sys.exit(1)
+for name,sha in m.items():
+    p=os.path.join(base,name)
+    if not re.fullmatch(r"scene_\d{2}\.jpg", name) or not os.path.exists(p): sys.exit(1)
+    if hashlib.sha256(open(p,"rb").read()).hexdigest()!=sha: sys.exit(1)
+sys.exit(0)
+PY
+      fi
       film_ratio=$(brief_get "$run" ratio)
       chk_ratio=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("ratio",""))' "$run/08-check/checks.json" 2>/dev/null)
       [ -z "$film_ratio" ] || [ "$chk_ratio" = "$film_ratio" ] || return 1
@@ -322,6 +339,10 @@ if [ "$cmd" = "verify" ]; then
   for want_in in page/index.html caption.md; do
     printf '%s\n' "$entries" | grep -qx "$want_in" || {
       echo "RESULT: pack.zip does not contain $want_in" >&2; exit 1; }
+    packed=$(unzip -p "$pack" "$want_in" 2>/dev/null | sha256sum | cut -d' ' -f1)
+    disk=$(sha256sum "$run/09-deliver/$want_in" 2>/dev/null | cut -d' ' -f1)
+    [ "$packed" = "$disk" ] || {
+      echo "RESULT: $want_in in pack.zip is not the delivered file" >&2; exit 1; }
   done
   if needs_video "$(run_format "$run")"; then
     printf '%s\n' "$entries" | grep -qx "page/main.mp4" || {

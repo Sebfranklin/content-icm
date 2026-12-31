@@ -34,8 +34,9 @@ for b in runs/*/00-brief/brief.json; do
   d=$(dirname "$(dirname "$b")")
   rd=$(basename "$d" | cut -c1-8)
   [ "$rd" -ge "$cutoff" ] 2>/dev/null || continue
-  same=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("idea",""))' "$b" 2>/dev/null)
-  [ "$same" = "$idea" ] && hits="$hits$d"$'\n'
+  same=$(python3 -c 'import json,re,sys;print(re.sub(r"\s+"," ",json.load(open(sys.argv[1])).get("idea","")).strip().casefold())' "$b" 2>/dev/null)
+  want=$(printf '%s' "$idea" | tr -s '[:space:]' ' ' | sed 's/^ //;s/ $//' | tr '[:upper:]' '[:lower:]')
+  [ "$same" = "$want" ] && hits="$hits$d"$'\n'
 done
 if [ -n "$hits" ]; then
   echo "RESULT: run not started — an earlier run has the same idea:" >&2

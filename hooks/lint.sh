@@ -5,6 +5,10 @@
 cd "$(dirname "$0")/.." || exit 4
 fail=0
 
+STAGES="00-brief 01-search 02-hooks 03-script 04-text-check 05-voice 06-pictures 07-assemble 08-check 09-deliver"
+for s in $STAGES; do
+  [ -f "$s/GUIDE.md" ] || { echo "$s/GUIDE.md is missing from a stage folder"; fail=1; }
+done
 GUIDES=$(ls */GUIDE.md on-demand/*/GUIDE.md 2>/dev/null)
 for g in $GUIDES; do
   for h in "## READS" "## DO" "## WRITES" "## DONE WHEN" "## NEXT"; do
