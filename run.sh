@@ -37,8 +37,8 @@ for b in runs/*/00-brief/brief.json; do
     [0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]) [ "$rd" -ge "$cutoff" ] || continue ;;
     *) : ;;   # not a dated folder: treat it as a candidate rather than skipping it
   esac
-  same=$(python3 -c 'import json,re,sys;t=json.load(open(sys.argv[1])).get("idea","");print(re.sub(r"\s+"," ",t).strip().rstrip(".!?,;:").casefold())' "$b" 2>/dev/null)
-  want=$(printf '%s' "$idea" | tr -s '[:space:]' ' ' | sed 's/^ //;s/ $//;s/[.!?,;:]*$//' | tr '[:upper:]' '[:lower:]')
+  same=$(python3 -c 'import json,re,sys;t=json.load(open(sys.argv[1])).get("idea","");import string;print(re.sub(r"\s+"," ",t).strip().rstrip(string.punctuation+" ").casefold())' "$b" 2>/dev/null)
+  want=$(printf '%s' "$idea" | tr -s '[:space:]' ' ' | sed 's/^[[:space:]]*//;s/[[:space:][:punct:]]*$//' | tr '[:upper:]' '[:lower:]')
   [ "$same" = "$want" ] && hits="$hits$d"$'\n'
 done
 if [ -n "$hits" ]; then
