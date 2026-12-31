@@ -153,6 +153,7 @@ def main() -> int:
     R = sys.argv[1].rstrip("/")
     music = sys.argv[sys.argv.index("--music") + 1] if "--music" in sys.argv else None
     no_captions = "--no-captions" in sys.argv   # key-phrase cards only, no captions
+    no_overlays = "--no-overlays" in sys.argv   # captions only — Franklin 2026-12-31: the cards are not good enough yet, keep the bottom captions
 
     brief = jload(f"{R}/00-brief/brief.json", {}) or {}
     scenes = jload(f"{R}/03-script/scenes.json")
@@ -212,8 +213,9 @@ def main() -> int:
         acc += clip_holds[i]   # the fade overlaps into each clip's own tail: subtracting gap here per clip stole 0.45s x every cut and cut the film to 45.6s against a 73s voice
     ass = f"{out}/captions.ass"
     # captions burn by default again: plain words (no karaoke), charcoal on bone-white — visible in 9:16.
-    # --no-captions keeps only the key-phrase cards, for Franklin's “no text at all” option.
-    captions([] if no_captions else words, ass, W, H, overlay_events(scenes, holds, W, H))
+    # --no-captions keeps only the key-phrase cards; --no-overlays keeps only the captions (current default per Franklin).
+    extras = () if no_overlays else overlay_events(scenes, holds, W, H)
+    captions([] if no_captions else words, ass, W, H, extras)
     filt.append(f"{prev}ass={os.path.abspath(ass)}[vout]")
     silent = f"{out}/silent.mp4"
     sh(*argv, "-filter_complex", ";".join(filt), "-map", "[vout]",
