@@ -26,16 +26,16 @@ if [ -e "runs/$id" ]; then
   exit 3
 fi
 
-# duplicate guard: same slug in the last 120 days is worth stopping for, not a permanent ban
+# duplicate guard: the same idea text (not the slug) inside 120 days is a refusal
 cutoff=$(date -d '120 days ago' +%Y%m%d)
 hits=""
-for d in runs/*-"$slug"; do
-  [ -d "$d" ] || continue
-  stamp=$(basename "$d" | cut -c1-8)
-  if [ "$stamp" -ge "$cutoff" ] 2>/dev/null; then
-    same=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("idea",""))' "$d/00-brief/brief.json" 2>/dev/null)
-    [ "$same" = "$idea" ] && hits="$hits$d"$'\n'
-  fi
+for b in runs/*/00-brief/brief.json; do
+  [ -f "$b" ] || continue
+  d=$(dirname "$(dirname "$b")")
+  rd=$(basename "$d" | cut -c1-8)
+  [ "$rd" -ge "$cutoff" ] 2>/dev/null || continue
+  same=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("idea",""))' "$b" 2>/dev/null)
+  [ "$same" = "$idea" ] && hits="$hits$d"$'\n'
 done
 if [ -n "$hits" ]; then
   echo "RESULT: run not started — an earlier run has the same idea:" >&2

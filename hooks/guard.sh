@@ -77,7 +77,14 @@ done_stage() {
     grep -qE "^$stage \| (done|skipped)" "$run/RECEIPT.md" 2>/dev/null
     return $?
   fi
-  grep -qE "^$stage \| done" "$run/RECEIPT.md" 2>/dev/null || return 1
+  if ! grep -qE "^$stage \| done" "$run/RECEIPT.md" 2>/dev/null; then
+    # only a stage whose guide says to skip it may record "skipped"
+    case "$stage:$fmt" in
+      05-voice:*|06-pictures:x_post|06-pictures:x_thread|07-assemble:*|08-check:x_post|08-check:x_thread)
+        grep -qE "^$stage \| skipped" "$run/RECEIPT.md" 2>/dev/null || return 1 ;;
+      *) return 1 ;;
+    esac
+  fi
   for a in $req; do nonempty "$run/$a" || return 1; done
 
   local total_p n_p
@@ -98,8 +105,12 @@ for line in lines:
         if line.startswith("- ") or line.startswith("#") or not line.strip():
             break
         block.append(line)
-tokens=set(re.findall(r"[A-Za-z][A-Za-z0-9_]+", " ".join(block)))
+lines = " ".join(block)
+lines = re.sub(r"^\s*-?\s*Pillars?\s*:?\s*", "", lines, flags=re.I)
+lines = re.sub(r"\([^)]*\)", " ", lines)             # the parenthetical explains, it is not a pillar
+tokens = set(x.strip(" .`*-") for x in re.split(r"[,·]", lines) if x.strip(" .`*-"))
 tokens.discard("Pillars")
+tokens = set(t for t in tokens if re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", t))
 sys.exit(0 if pil in tokens else 1)
 PY
       python3 - "$run/00-brief/brief.json" <<'PY' || return 1
@@ -218,8 +229,11 @@ if fmt == "short_video":
     if d.get("caption_matches_speech") is not True: sys.exit(1)
 elif fmt in ("carousel", "single_card"):
     pass
-else:                                  # a text run has no picture to pull
-    sys.exit(0 if d.get("caption_chars_weighted") is not None or True else 1)
+else:                                  # a text run has no picture; it has a length
+    n = d.get("caption_chars_weighted")
+    if not isinstance(n, int) or n <= 0: sys.exit(1)
+    if fmt == "x_post" and n > 280: sys.exit(1)
+    sys.exit(0)
 if d.get("frame0_stops_scroll") is not True: sys.exit(1)
 if len(frames) < 3: sys.exit(1)
 sys.exit(0 if all(os.path.exists(os.path.join(fdir,f)) for f in frames) else 1)
@@ -300,7 +314,7 @@ if [ "$cmd" = "verify" ]; then
   for s in "${STAGES[@]}"; do
     done_stage "$run" "$s" || { echo "RESULT: $s is not proven — $(required "$s" "$(run_format "$run")")" >&2; exit 1; }
   done
-  url=$(grep -oE 'https?://[^ ]+' "$run/09-deliver/page-url.txt" | head -1)
+  url=$(grep -oE 'https?://[^ ]+' "$run/09-deliver/page-url.txt" | head -1 | sed 's:/*$::')
   grep -qF "$url" "$run/09-deliver/message.md" 2>/dev/null || {
     echo "RESULT: message.md does not carry $url" >&2; exit 1; }
   pack="$run/09-deliver/page/pack.zip"
@@ -319,6 +333,11 @@ if [ "$cmd" = "verify" ]; then
   if stills_only "$(run_format "$run")"; then
     printf '%s\n' "$entries" | grep -qx "page/scene_01.jpg" || {
       echo "RESULT: pack.zip does not contain page/scene_01.jpg" >&2; exit 1; }
+    for f in "$run/09-deliver/page"/scene_*.jpg; do
+      [ -e "$f" ] || continue
+      printf '%s\n' "$entries" | grep -qx "page/$(basename "$f")" || {
+        echo "RESULT: pack.zip is missing page/$(basename "$f")" >&2; exit 1; }
+    done
     for f in $(printf '%s\n' "$entries" | grep -E "^page/scene_[0-9]+\.jpg$"); do
       packed=$(unzip -p "$pack" "$f" 2>/dev/null | sha256sum | cut -d' ' -f1)
       disk=$(sha256sum "$run/09-deliver/$f" 2>/dev/null | cut -d' ' -f1)
