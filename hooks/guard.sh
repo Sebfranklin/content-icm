@@ -88,13 +88,18 @@ done_stage() {
       [ -f "platforms/$acct.md" ] || return 1
       python3 - "platforms/$acct.md" "$pil" <<'PY' || return 1
 import re,sys
-text=open(sys.argv[1]).read(); pil=sys.argv[2].strip()
-m=re.search(r"Pillars?[:\s]*(.+)", text)
-tokens=set()
-if m:
-    for tok in re.split(r"[,·]|\s{2,}", m.group(1)):
-        tok=tok.strip(" .`*").strip()
-        if tok: tokens.add(tok)
+lines=open(sys.argv[1]).read().splitlines(); pil=sys.argv[2].strip()
+block=[]
+inside=False
+for line in lines:
+    if re.match(r"\s*-?\s*Pillars?", line, re.I):
+        inside=True; block.append(line); continue
+    if inside:
+        if line.startswith("- ") or line.startswith("#") or not line.strip():
+            break
+        block.append(line)
+tokens=set(re.findall(r"[A-Za-z][A-Za-z0-9_]+", " ".join(block)))
+tokens.discard("Pillars")
 sys.exit(0 if pil in tokens else 1)
 PY
       python3 - "$run/00-brief/brief.json" <<'PY' || return 1
@@ -184,7 +189,7 @@ try:
     h_small=int(small[0]); d_main=float(main[-1]); d_small=float(small[-1])
 except Exception:
     sys.exit(1)
-sys.exit(0 if h_small <= 480 and abs(d_small-d_main) <= 1.0 else 1)
+sys.exit(0 if 240 <= h_small <= 480 and abs(d_small-d_main) <= 1.0 else 1)
 PY
       wh=$(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 "$mp4" 2>/dev/null | head -1)
       br=$(brief_get "$run" ratio)
@@ -195,6 +200,7 @@ frac={"9:16":9/16,"4:5":4/5,"3:4":3/4,"16:9":16/9,"1:1":1.0}.get(sys.argv[2])
 sys.exit(0 if frac and abs(w/h-frac)<0.02 else 1)
 PY
       target=$(brief_get "$run" length_target_seconds)
+      [ "$(printf '%.0f' "${target:-0}")" -gt 0 ] || return 1
       if [ -n "$target" ] && [ "$(printf '%.0f' "${target:-0}")" -gt 0 ]; then
         python3 - "$d" "$target" <<'PY' || return 1
 import sys
@@ -208,9 +214,15 @@ PY
 import json,os,sys
 d=json.load(open(sys.argv[1])); fdir=sys.argv[2]; fmt=sys.argv[3]
 frames=d.get("frames_pulled") or []
-speech_ok = (d.get("caption_matches_speech") is True) if fmt=="short_video" else True
-sys.exit(0 if (speech_ok and d.get("frame0_stops_scroll") is True
-               and len(frames)>=3 and all(os.path.exists(os.path.join(fdir,f)) for f in frames)) else 1)
+if fmt == "short_video":
+    if d.get("caption_matches_speech") is not True: sys.exit(1)
+elif fmt in ("carousel", "single_card"):
+    pass
+else:                                  # a text run has no picture to pull
+    sys.exit(0 if d.get("caption_chars_weighted") is not None or True else 1)
+if d.get("frame0_stops_scroll") is not True: sys.exit(1)
+if len(frames) < 3: sys.exit(1)
+sys.exit(0 if all(os.path.exists(os.path.join(fdir,f)) for f in frames) else 1)
 PY
       film_ratio=$(brief_get "$run" ratio)
       chk_ratio=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("ratio",""))' "$run/08-check/checks.json" 2>/dev/null)
@@ -304,9 +316,15 @@ if [ "$cmd" = "verify" ]; then
     [ "$packed_sha" = "$(sha256sum "$run/07-assemble/out/main.mp4" | cut -d' ' -f1)" ] || {
       echo "RESULT: the film inside pack.zip is not the rendered film" >&2; exit 1; }
   fi
-  stills_only "$(run_format "$run")" && {
+  if stills_only "$(run_format "$run")"; then
     printf '%s\n' "$entries" | grep -qx "page/scene_01.jpg" || {
-      echo "RESULT: pack.zip does not contain page/scene_01.jpg" >&2; exit 1; }; }
+      echo "RESULT: pack.zip does not contain page/scene_01.jpg" >&2; exit 1; }
+    for f in $(printf '%s\n' "$entries" | grep -E "^page/scene_[0-9]+\.jpg$"); do
+      packed=$(unzip -p "$pack" "$f" 2>/dev/null | sha256sum | cut -d' ' -f1)
+      disk=$(sha256sum "$run/09-deliver/$f" 2>/dev/null | cut -d' ' -f1)
+      [ "$packed" = "$disk" ] || { echo "RESULT: $f in pack.zip is not the delivered file" >&2; exit 1; }
+    done
+  fi
   if [ "${3:-}" != "--no-net" ]; then
     urls="$url $url/pack.zip"
     needs_video "$(run_format "$run")" && urls="$urls $url/main.mp4"

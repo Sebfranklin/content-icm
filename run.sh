@@ -18,7 +18,13 @@ if [ -z "$idea" ]; then
 fi
 
 slug=$(printf '%s' "$idea" | tr '[:upper:]' '[:lower:]' | tr -cs 'a-z0-9' '-' | cut -c1-40 | sed 's/-$//')
-id="$(date +%Y%m%d-%H%M)-$slug"
+stamp=$(date +%Y%m%d-%H%M%S)
+tag=$(printf '%s' "$idea" | sha256sum | cut -c1-6)
+id="$stamp-$slug-$tag"
+if [ -e "runs/$id" ]; then
+  echo "RESULT: run not started — $id already exists" >&2
+  exit 3
+fi
 
 # duplicate guard: same slug in the last 120 days is worth stopping for, not a permanent ban
 cutoff=$(date -d '120 days ago' +%Y%m%d)
