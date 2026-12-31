@@ -16,7 +16,7 @@ for g in $GUIDES; do
   # no ../ paths anywhere
   grep -q '\.\./' "$g" && { echo "$g: uses ../ instead of repo-root paths"; fail=1; }
   # a stage path inside READS must be written from the run folder
-  for p in $(grep -v '^## READS' "$g" | head -0; sed -n '/^## READS/,$p' "$g" \
+  for p in $(cat "$g" \
              | grep -oE '(runs/<id>/)?[0-9]{2}-[a-z-]+/[A-Za-z0-9_.<>-]+' \
              | grep -vE '^(runs/<id>/)?[0-9]{2}-[a-z-]+/GUIDE\.md$' \
              | grep -v '^runs/' | sort -u); do

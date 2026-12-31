@@ -2,7 +2,7 @@
 
 ## READS
 `runs/<id>/07-assemble/out/` for a video, `runs/<id>/06-pictures/` for a carousel or single card ·
-`runs/<id>/09-deliver/GUIDE.md` (what will be promised) · `checks.example.json`
+`09-deliver/GUIDE.md` (what will be promised) · `checks.example.json`
 
 ## DO
 0. Text formats (`x_post`, `x_thread`) and any format with no rendered picture: write

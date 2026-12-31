@@ -85,6 +85,34 @@ PYCHK
       ;;
   esac
   case "$stage" in
+    03-script)
+      python3 - "$run/03-script/claims.json" <<'PYCHK' || return 1
+import json,sys
+try: rows=json.load(open(sys.argv[1]))
+except Exception: sys.exit(1)
+sys.exit(0 if rows and all(r.get("url") for r in rows) else 1)
+PYCHK
+      ;;
+    05-voice)
+      python3 - "$run/05-voice/voice.json" <<'PYCHK' || return 1
+import json,sys
+try: v=json.load(open(sys.argv[1]))
+except Exception: sys.exit(1)
+sys.exit(0 if v.get("speed_factor") and v.get("paid_calls") and float(v.get("wpm",0))>0 else 1)
+PYCHK
+      [ "$(stat -c%s "$run/05-voice/audio/vo-final.mp3" 2>/dev/null || echo 0)" -gt 1000 ] || return 1
+      ;;
+    06-pictures)
+      if needs_frames "$fmt"; then
+        local total_p n_p
+        total_p=$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))))' "$run/03-script/scenes.json" 2>/dev/null) || return 1
+        [ "$(grep -c '^[0-9]' "$run/06-pictures/prompts.md" 2>/dev/null)" -ge "$total_p" ] || return 1
+        nonempty "$run/06-pictures/shots-check.md" || return 1
+        for n_p in $(seq 1 "$total_p"); do
+          [ -s "$run/06-pictures/scene_$(printf '%02d' "$n_p").jpg" ] \
+            || [ -s "$run/06-pictures/scene_$(printf '%02d' "$n_p").png" ] || return 1
+        done
+      fi ;;
     08-check)
       [ "$(ls -1 "$run/08-check/frames" 2>/dev/null | wc -l)" -ge 3 ] || return 1
       python3 - "$run/08-check/checks.json" <<'PYCHK' || return 1
@@ -92,22 +120,22 @@ import json,sys
 try: d=json.load(open(sys.argv[1]))
 except Exception: sys.exit(1)
 need=("duration_s","ratio","frames_pulled")
-sys.exit(0 if all(k in d for k in need) else 1)
+ok=(all(k in d for k in need) and float(d.get("duration_s",0))>0
+    and d.get("caption_matches_speech") is True and d.get("frame0_stops_scroll") is True
+    and len(d.get("frames_pulled") or [])>=3)
+sys.exit(0 if ok else 1)
 PYCHK
       ;;
-    06-pictures|09-deliver)
-      # one picture per row in scenes.json, and the same count inside page/ for delivery
-      if needs_frames "$fmt" && { [ "$stage" = "06-pictures" ] || ! needs_video "$fmt"; }; then
-        local n total=0 have=0 dir
+    09-deliver)
+      # a stills page must carry every frame the deck has
+      if needs_frames "$fmt" && ! needs_video "$fmt"; then
+        local n total=0
         total=$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))))' "$run/03-script/scenes.json" 2>/dev/null) || return 1
         [ "${total:-0}" -gt 0 ] || return 1
-        if [ "$stage" = "06-pictures" ]; then dir="$run/06-pictures"; else dir="$run/09-deliver/page"; fi
         for n in $(seq 1 "$total"); do
-          if [ -s "$dir/scene_$(printf '%02d' "$n").jpg" ] || [ -s "$dir/scene_$(printf '%02d' "$n").png" ]; then
-            have=$((have+1))
-          fi
+          [ -s "$run/09-deliver/page/scene_$(printf '%02d' "$n").jpg" ] \
+            || [ -s "$run/09-deliver/page/scene_$(printf '%02d' "$n").png" ] || return 1
         done
-        [ "$have" -eq "$total" ] || return 1
       fi ;;
   esac
   case "$stage" in
@@ -120,14 +148,32 @@ PYCHK
         ffprobe -v error -show_entries format=duration "$mp4" >/dev/null 2>&1 || return 1
         ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 "$mp4" 2>/dev/null | grep -q audio || return 1
         nonempty "$run/07-assemble/out/main-240p.mp4" || return 1
-        [ "$(stat -c%s "$mp4")" -lt 25000000 ] || return 1 ;;
+        [ "$(stat -c%s "$mp4")" -lt 25000000 ] || return 1
+        local wh brief_ratio
+        wh=$(ffprobe -v error -select_streams v -show_entries stream=width,height -of csv=p=0 "$mp4" 2>/dev/null | head -1)
+        brief_ratio=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("ratio","9:16"))' "$run/00-brief/brief.json" 2>/dev/null)
+        python3 - "$wh" "$brief_ratio" <<'PYCHK'
+import sys
+try: w,h=[int(x) for x in sys.argv[1].split(",")[:2]]
+except Exception: sys.exit(1)
+r=sys.argv[2]
+frac={"9:16":9/16,"4:5":4/5,"3:4":3/4,"16:9":16/9,"1:1":1.0}.get(r)
+sys.exit(0 if frac and abs(w/h-frac)<0.02 else 1)
+PYCHK
+        [ $? -eq 0 ] || return 1 ;;
     09-deliver)
         grep -qE 'https?://' "$run/09-deliver/page-url.txt" 2>/dev/null || return 1
         local page="$run/09-deliver/page/index.html" f
         for f in "$run/09-deliver/page/"*.mp4 "$run/09-deliver/page/"*.zip "$run/09-deliver/page"/scene_0*.jpg; do
           [ -e "$f" ] || continue
-          grep -q "$(basename "$f")" "$page" || return 1
-        done ;;
+          grep -qE "href=\"$(basename "$f")\"" "$page" || return 1
+        done
+        local fmt2 chars
+        fmt2=$(run_format "$run")
+        if [ "$fmt2" = "x_post" ]; then
+          chars=$(wc -m < "$run/09-deliver/caption.md")
+          [ "$chars" -le 300 ] || return 1
+        fi ;;
   esac
   return 0
 }
