@@ -12,9 +12,10 @@
    `mkdir -p runs/<id>/09-deliver/page`
    copy `main.mp4` (video) or the frame set (stills) into `page/`; for `x_post`/`x_thread` the page
    holds the caption as a card plus `index.html`. Then write
-   `page/index.html` with a direct download button for each file.
-4. Pack inside the published folder. `message.md` cannot be in it: the message carries the URL that
-   publishing creates, so it is written after the pack:
+   `page/index.html` with a real link (`<a href="main.mp4" download>`) for **each** file the page
+   will hold, including `pack.zip` — write the anchor before the zip exists, the name is enough.
+4. Pack inside the published folder, now that the page and its links exist. `message.md` cannot be
+   in it: the message carries the URL that publishing creates, so it is written after the pack:
    `(cd runs/<id>/09-deliver && zip -qr page/pack.zip page caption.md)`
 5. Publish and keep the URL:
    `node /data/home/your-setup/scripts/deploy/here-now.mjs runs/<id>/09-deliver/page --name "<title>" | tee runs/<id>/09-deliver/page-url.txt`

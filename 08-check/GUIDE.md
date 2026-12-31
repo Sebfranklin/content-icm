@@ -16,7 +16,8 @@
 4. Write `checks.json` with the measured numbers, not adjectives: sizes, seconds, wpm, ratio.
 
 ## WRITES
-`runs/<id>/08-check/frames/` · `checks.json`
+`runs/<id>/08-check/frames/frame-00.jpg`, `frame-mid.jpg`, `frame-end.jpg` · `checks.json`
+(the three names the gate looks for)
 
 ## DONE WHEN
 - [ ] every row in `checks.json` is a number or a yes/no with the file it came from
