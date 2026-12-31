@@ -21,6 +21,10 @@
 - [ ] `promise` is one sentence and mentions no product
 - [ ] `pillar` is one of the pillars listed in `platforms/<account>.md`
 
+## RECEIPT
+`00-brief | done | runs/<id>/00-brief/brief.json | <date>` — the gate refuses every later stage until this
+line exists, and `run.sh` only writes the `started` line.
+
 ## NEXT
 `01-search/GUIDE.md`
 

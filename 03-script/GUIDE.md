@@ -16,6 +16,9 @@
    add the named person and their source as the spine.
 5. Show the script in chat, plain, with the beat sheet under it.
 
+If one spoken sentence rests on two sources, write one `claims.json` row per source and keep the
+same `claim` text in both; never invent a single URL for a claim two pages support.
+
 ## WRITES
 `runs/<id>/03-script/script.md` · `runs/<id>/03-script/script-direct.txt` (spoken text only, no
 headings — 05-voice reads it) · `runs/<id>/03-script/scenes.json` · `runs/<id>/03-script/claims.json`

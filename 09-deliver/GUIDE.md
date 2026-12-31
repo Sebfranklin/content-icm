@@ -23,10 +23,10 @@
 6. Write the message with that URL in it — `runs/<id>/09-deliver/message.md` — because the message
    is part of what is delivered.
    `page: <url>` · one line of what it is · `video: <url>/main.mp4`
-7. Verify last: `hooks/guard.sh verify runs/<id>`. It fetches the page and `page/pack.zip`, plus
-   `page/main.mp4` for a video or `page/scene_01.jpg` for a stills deck, reads the pack, and checks
-   that the page links every file it ships. A new visible revision gets a new folder and a new
-   link, never an overwritten page.
+7. Verify last, and do the two halves separately: `hooks/guard.sh verify runs/<id>` proves every
+   stage left its file; then `curl -sI` the page, `page/main.mp4` (or `page/scene_01.jpg`) and
+   `page/pack.zip`, and `unzip -l page/pack.zip` to see it holds what it claims. The gate does no
+   network checks. A new visible revision gets a new folder and a new link, never an overwritten page.
 8. Hand the message over unchanged.
 
 ## WRITES

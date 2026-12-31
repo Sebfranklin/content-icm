@@ -124,7 +124,7 @@ def main() -> int:
         json.dump(report, f, indent=2)
     print(f"RESULT: voice {duration:.1f}s at {wpm} wpm, {len(w)} words aligned -> {os.path.join(a.run,'05-voice')}")
     if wpm and (wpm < 170 or wpm > 200):
-        print(f"note: {wpm} wpm is outside 170-200; rerun with --speed {max(0.8, min(1.4, wpm/185)):.2f}")
+        print(f"note: {wpm} wpm is outside 170-200; rerun with --speed {max(0.7, min(1.6, 185 / max(1, wpm))):.2f}")
     return 0
 
 
