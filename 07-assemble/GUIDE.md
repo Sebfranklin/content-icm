@@ -9,7 +9,11 @@
    into the receipt and go to `NEXT`; the slides are the deliverable.
 1. Refuse to start with `hooks/guard.sh check runs/<id> 07-assemble`; exit 1 means an earlier
    stage is unproven. Say which one and stop.
-2. One command renders the piece: stills cut to their own measured time, captions burned from
+2. **Motion and transitions are not optional.** Every scene gets a slow push or pull, cuts are
+   0.45 s crossfades, and the voice sits over a licensed bed: no bed means the stage is unfinished.
+   `python3 hooks/render.py runs/<id> --music runs/<id>/05-voice/audio/music/bed.mp3`
+   (SFX cues, if the run recorded any, are read from `runs/<id>/07-assemble/sfx-cues.json`.)
+2b. The old command, for reference: stills cut to their own measured time, captions burned from
    `stt-words.json` as a rolling karaoke line, voice laid under:
    `python3 hooks/render.py runs/<id>`  (add `--hevc` when the file must ship under 25 MB)
 3. It writes the slow push-in itself, so a still frame never reads as a dead slide. If a scene
@@ -23,6 +27,8 @@
 
 ## DONE WHEN
 - [ ] `ffprobe` shows the ratio from `brief.json`, a video stream and an audio stream
+- [ ] three frames a second apart have different md5s (motion or transitions really happened)
+- [ ] `LICENCE.txt` names the bed and any SFX, and mean volume sits near -16 dB
 - [ ] main file under 25 MB, 240p copy exists
 - [ ] captions are burned from `stt-words.json` (code check: the .ass file has one
   dialogue line per spoken chunk)

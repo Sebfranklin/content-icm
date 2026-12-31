@@ -13,8 +13,12 @@
 negative space and "no text, no logos". Prompt detail is the assurance; nothing is opened to look at.
 2. Each prompt carries: ratio from `runs/<id>/00-brief/brief.json`, one visual world across the
    deck, the style, "no text, no logos", and where the empty space sits for the caption.
-3. Expect 12-25 cuts for a 75 s film (about 2-4 s each), not one per 1.5 s: every
-   picture is a paid call on Route B. Route A — owner present: `google-flow` skill (headed Chromium, CDP `:9222`, profile
+3. **Count the cuts the way he asked: 40-60 for a 75 s film, 1-2 s each.** A film with 20
+   pictures reads as a slideshow. Every picture is a paid call on Route B, so say how many calls
+   that is in the receipt.
+3b. **Use his reference and his look.** `assets/personal/stickman-ref.png` is uploaded first on
+   Route A and every prompt carries the same Style Lock line (world, palette, light, camera).
+   A run that invents its own visual world is a rerun, not a delivery. Route A — owner present: `google-flow` skill (headed Chromium, CDP `:9222`, profile
    `/data/home/.config/chromium-aistudio`, Nano Banana 2.1, same project, previous picture as
    reference). This is the default and the only route that matches his look.
 4. Route B — no owner, no browser, or Flow refused: Cloudflare Workers AI, one call per scene,

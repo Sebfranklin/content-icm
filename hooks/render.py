@@ -1,57 +1,62 @@
-"""render.py — scenes + voice + captions to one MP4, in one ffmpeg call.
+#!/usr/bin/env python3
+"""render.py — scenes, motion, transitions, captions and sound into one film.
 
-usage: python3 hooks/render.py runs/<id>
+usage: python3 hooks/render.py runs/<id> [--music runs/<id>/05-voice/audio/music/bed.mp3]
 reads : 00-brief/brief.json, 03-script/scenes.json, 06-pictures/scene_NN.jpg,
-        05-voice/audio/vo-final.mp3, 05-voice/audio/stt-words.json
-writes: 07-assemble/out/main.mp4, main-240p.mp4, captions.ass, list.txt
+        05-voice/audio/vo-final.mp3, 05-voice/audio/stt-words.json, optional music/SFX
+writes: 07-assemble/out/main.mp4, main-240p.mp4, captions.ass, LICENCE.txt
 exit  : 0 done · 2 missing input · 4 ffmpeg failed
 
-Why one pass: the first version encoded every scene separately, so a 80-second
-film meant 24 encodes of 4K stills — twenty minutes on a 4-core box with the
-swap in use. A concat list plus one encode does the same film in about twenty
-seconds, and a static still needs no camera move to hold attention.
+A still that sits motionless reads as a dead slide, and a hard cut between two
+still frames reads as a slideshow. So every scene gets a slow push or pull, the
+cuts are short crossfades, captions are burned from the word timings, and the
+voice sits over a licensed bed with the few SFX the run recorded. Nothing here
+decides taste: the numbers come from brief.json and scenes.json.
 """
 import json, os, subprocess, sys
 
-R = sys.argv[1]
-brief = json.load(open(f"{R}/00-brief/brief.json"))
-scenes = json.load(open(f"{R}/03-script/scenes.json"))
-words = json.load(open(f"{R}/05-voice/audio/stt-words.json"))
-audio = f"{R}/05-voice/audio/vo-final.mp3"
-out = f"{R}/07-assemble/out"; os.makedirs(out, exist_ok=True)
-W, H = {"9:16": (1080, 1920), "4:5": (1080, 1350), "3:4": (1080, 1440),
-        "16:9": (1920, 1080), "1:1": (1080, 1080)}.get(brief.get("ratio", "9:16"), (1080, 1920))
-dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
-                            "-of", "default=nk=1:nw=1", audio], capture_output=True, text=True).stdout)
-total = sum(float(s.get("seconds") or 0) for s in scenes) or 1
-scale = dur / total
-lines = []
-for s in scenes:
-    n = int(s["n"]); hold = max(0.4, float(s.get("seconds") or 1) * scale)
-    for ext in ("jpg", "png"):
-        p = os.path.abspath(f"{R}/06-pictures/scene_{n:02d}.{ext}")
-        if os.path.exists(p): break
-    else:
-        sys.exit(f"missing scene_{n:02d}")
-    lines.append(f"file '{p}'\nduration {hold:.3f}")
-lines.append(lines[-1].split("\n")[0])          # concat quirk: repeat last
-open(f"{out}/list.txt", "w").write("\n".join(lines) + "\n")
+RATIO = {"9:16": (1080, 1920), "4:5": (1080, 1350), "3:4": (1080, 1440),
+         "16:9": (1920, 1080), "1:1": (1080, 1080)}
 
-# captions
+
+def sh(*cmd, quiet=True):
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        print((r.stderr or r.stdout)[-1200:], file=sys.stderr)
+        sys.exit(4)
+    return r
+
+
+def jload(p, default=None):
+    try:
+        return json.load(open(p, encoding="utf-8"))
+    except Exception:
+        return default
+
+
+def dur_of(p):
+    return float(sh("ffprobe", "-v", "error", "-show_entries", "format=duration",
+                    "-of", "default=nk=1:nw=1", p).stdout.strip() or 0)
+
+
 def ts(t):
-    h=int(t//3600); m=int(t%3600//60); s=t%60
+    h = int(t // 3600); m = int(t % 3600 // 60); s = t % 60
     return f"{h}:{m:02d}:{s:05.2f}"
-chunks, cur = [], []
-for w in words:
-    cur.append(w)
-    if len(cur) >= 4 or w["word"][-1] in ".!?" or (w["end"] - cur[0]["start"]) > 2.4:
-        chunks.append(cur); cur = []
-if cur: chunks.append(cur)
-ass = f"""[Script Info]
+
+
+def captions(words, out, W, H):
+    chunks, cur = [], []
+    for w in words:
+        cur.append(w)
+        if len(cur) >= 5 or w["word"][-1] in ".!?" or (w["end"] - cur[0]["start"]) > 2.4:
+            chunks.append(cur); cur = []
+    if cur:
+        chunks.append(cur)
+    body = [f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
 PlayResY: {H}
-WrapStyle: 0
+WrapStyle: 2
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
@@ -59,25 +64,122 @@ Style: Cap,DejaVu Sans,{int(H*0.048)},&H0000E6FF,&H00FFFFFF,&H00000000,&H8000000
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-"""
-for i, ch in enumerate(chunks):
-    start = ch[0]["start"]
-    nxt = chunks[i+1][0]["start"] if i+1 < len(chunks) else ch[-1]["end"] + 0.4
-    end = min(max(ch[-1]["end"], nxt), ch[-1]["end"] + 0.6)
-    body = "".join("{\\k%d}%s " % (max(1, int((w["end"]-w["start"])*100)), w["word"]) for w in ch)
-    ass += f"Dialogue: 0,{ts(start)},{ts(end)},Cap,,0,0,0,,{body.strip()}\n"
-open(f"{out}/captions.ass", "w").write(ass)
+"""]
+    for i, ch in enumerate(chunks):
+        start = ch[0]["start"]
+        nxt = chunks[i + 1][0]["start"] if i + 1 < len(chunks) else ch[-1]["end"] + 0.4
+        end = min(max(ch[-1]["end"], nxt), ch[-1]["end"] + 0.6)
+        line = "".join("{\\k%d}%s " % (max(1, int((w["end"] - w["start"]) * 100)), w["word"]) for w in ch)
+        body.append(f"Dialogue: 0,{ts(start)},{ts(end)},Cap,,0,0,0,,{line.strip()}")
+    open(out, "w", encoding="utf-8").write("\n".join(body) + "\n")
 
-cmd = ["ffmpeg", "-y", "-threads", "2", "-f", "concat", "-safe", "0", "-i", f"{out}/list.txt",
-       "-i", audio, "-vf",
-       f"scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},fps=25,ass={os.path.abspath(out+'/captions.ass')}",
-       "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23", "-threads", "2", "-pix_fmt", "yuv420p",
-       "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", f"{out}/main.mp4"]
-r = subprocess.run(cmd, capture_output=True, text=True)
-if r.returncode: sys.exit(r.stderr[-800:])
-subprocess.run(["ffmpeg", "-y", "-threads", "2", "-i", f"{out}/main.mp4", "-vf", "scale=-2:240",
-                "-c:v", "libx264", "-preset", "ultrafast", "-crf", "30", "-c:a", "aac", "-b:a", "64k",
-                f"{out}/main-240p.mp4"], capture_output=True)
-print("RESULT:", f"{out}/main.mp4", round(os.path.getsize(f"{out}/main.mp4")/1e6, 1), "MB",
-      "duration", subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
-      "-of","default=nk=1:nw=1",f"{out}/main.mp4"],capture_output=True,text=True).stdout.strip())
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print("usage: render.py runs/<id> [--music file]", file=sys.stderr); return 2
+    R = sys.argv[1].rstrip("/")
+    music = sys.argv[sys.argv.index("--music") + 1] if "--music" in sys.argv else None
+
+    brief = jload(f"{R}/00-brief/brief.json", {}) or {}
+    scenes = jload(f"{R}/03-script/scenes.json")
+    words = jload(f"{R}/05-voice/audio/stt-words.json")
+    voice = f"{R}/05-voice/audio/vo-final.mp3"
+    if not scenes or not words or not os.path.exists(voice):
+        print("RESULT: need scenes.json, stt-words.json and vo-final.mp3 first", file=sys.stderr); return 2
+
+    W, H = RATIO.get(brief.get("ratio", "9:16"), RATIO["9:16"])
+    out = f"{R}/07-assemble/out"
+    os.makedirs(out, exist_ok=True)
+    gap = 0.45                                   # crossfade length
+    total = sum(float(s.get("seconds") or 0) for s in scenes) or 1
+    audio_len = dur_of(voice)
+    k = audio_len / total                        # stretch to the voice
+    holds = [max(0.8, float(s.get("seconds") or 1) * k) for s in scenes]
+    holds[-1] += 0.4
+
+    clips = []
+    for i, (s, hold) in enumerate(zip(scenes, holds)):
+        n = int(s["n"])
+        src = next((f"{R}/06-pictures/scene_{n:02d}.{e}" for e in ("jpg", "png")
+                    if os.path.exists(f"{R}/06-pictures/scene_{n:02d}.{e}")), None)
+        if not src:
+            print(f"RESULT: missing scene_{n:02d}", file=sys.stderr); return 2
+        clip = f"{out}/clip-{i:03d}.mp4"
+        if i % 2 == 0:                           # push in
+            z = "min(1.0+0.0016*in,1.10)"
+        else:                                    # pull out
+            z = "max(1.10-0.0016*in,1.0)"
+        vf = (f"scale={int(W*1.15)}:{int(H*1.15)}:force_original_aspect_ratio=increase,"
+              f"crop={int(W*1.15)}:{int(H*1.15)},zoompan=z='{z}':d=1:x='iw/2-(iw/zoom/2)':"
+              f"y='ih/2-(ih/zoom/2)':s={W}x{H}:fps=25,setsar=1")
+        sh("ffmpeg", "-y", "-threads", "2", "-loop", "1", "-t", f"{hold:.3f}", "-i", src,
+           "-vf", vf, "-c:v", "libx264", "-preset", "ultrafast", "-crf", "21",
+           "-pix_fmt", "yuv420p", clip)
+        clips.append(clip)
+
+    # chain the crossfades
+    argv = ["ffmpeg", "-y", "-threads", "2"]
+    for c in clips:
+        argv += ["-i", c]
+    filt, prev, acc = [], "[0:v]", holds[0]
+    for i in range(1, len(clips)):
+        off = acc - gap
+        filt.append(f"{prev}[{i}:v]xfade=transition=fade:duration={gap}:offset={off:.3f}[v{i}]")
+        prev = f"[v{i}]"
+        acc += holds[i] - gap
+    ass = f"{out}/captions.ass"
+    captions(words, ass, W, H)
+    filt.append(f"{prev}ass={os.path.abspath(ass)}[vout]")
+    silent = f"{out}/silent.mp4"
+    sh(*argv, "-filter_complex", ";".join(filt), "-map", "[vout]",
+       "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", "-crf", "22",
+       "-pix_fmt", "yuv420p", silent)
+
+    # sound: voice, optional licensed bed, optional SFX cues
+    mix_in = ["-i", voice]
+    parts = ["[0:a]anull[voice]"]
+    idx = 1
+    licence = []
+    if music and os.path.exists(music):
+        mix_in += ["-stream_loop", "-1", "-i", music]
+        parts.append(f"[{idx}:a]volume=0.14,atrim=0:{audio_len:.2f}[bed]")
+        idx += 1
+        licence.append(f"music: {os.path.basename(music)}")
+    cues = jload(f"{R}/07-assemble/sfx-cues.json", []) or []
+    for i, cue in enumerate(cues):
+        p = cue.get("file")
+        if not p or not os.path.exists(p):
+            continue
+        mix_in += ["-i", p]
+        parts.append(f"[{idx}:a]adelay={int(float(cue.get('at', 0)) * 1000)}|{int(float(cue.get('at', 0)) * 1000)},"
+                     f"volume={cue.get('gain', 0.5)}[sfx{i}]")
+        idx += 1
+        licence.append(f"sfx: {os.path.basename(p)} ({cue.get('licence', 'recorded in run')})")
+    names = ["[voice]"] + (["[bed]"] if any("[bed]" in p for p in parts) else []) + \
+            [f"[sfx{i}]" for i in range(len([p for p in parts if p.startswith('[') and 'sfx' in p]))]
+    filt2 = ";".join(parts) + f";{''.join(names)}amix=inputs={len(names)}:duration=first:dropout_transition=0," \
+                              f"loudnorm=I=-16:TP=-1.5:LRA=11[aout]"
+    pre = f"{out}/mixed.m4a"
+    sh(*(["ffmpeg", "-y", "-threads", "2"] + mix_in + ["-filter_complex", filt2,
+         "-map", "[aout]", "-c:a", "aac", "-b:a", "160k", pre]))
+
+    main = f"{out}/main.mp4"
+    sh("ffmpeg", "-y", "-i", silent, "-i", pre, "-map", "0:v", "-map", "1:a",
+       "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest",
+       "-movflags", "+faststart", main)
+    sh("ffmpeg", "-y", "-threads", "2", "-i", main, "-vf", "scale=-2:240",
+       "-c:v", "libx264", "-preset", "ultrafast", "-crf", "30", "-c:a", "aac", "-b:a", "64k",
+       f"{out}/main-240p.mp4")
+
+    open(f"{out}/LICENCE.txt", "w").write("\n".join(licence) + "\n" if licence else
+                                          "voice only — no licensed bed or SFX in this run\n")
+    for c in clips:
+        os.remove(c)
+    print("RESULT:", main, round(os.path.getsize(main) / 1e6, 1), "MB", round(dur_of(main), 1), "s",
+          f"{len(scenes)} scenes with motion + {gap}s crossfades, sound:",
+          "voice" + (" + bed" if music else "") + (f" + {len(cues)} sfx" if cues else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

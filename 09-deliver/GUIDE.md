@@ -5,6 +5,7 @@
 `runs/<id>/00-brief/brief.json` · `platforms/<account>.md` · `platforms/<platform>.md`
 
 ## DO
+0. A film with no music, no motion and no transitions is not ready to deliver — see `07-assemble`.
 1. Caption first: the line that survives the fold, then the body, then the ask. Hashtags and their
    count come from `platforms/<platform>.md` (Instagram three on the second line, X none) — never
    restated here. `runs/<id>/09-deliver/caption.md`.
