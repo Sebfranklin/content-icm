@@ -10,9 +10,12 @@ set -u
 cd "$(dirname "$0")/.." || exit 2
 STAGES=(00-brief 01-search 02-hooks 03-script 04-text-check 05-voice 06-pictures 07-assemble 08-check 09-deliver)
 
-run_format() {
-  python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("format","short_video"))' \
-    "$1/00-brief/brief.json" 2>/dev/null || echo short_video
+run_format() {   # only the five documented formats count; anything else is a broken run
+  local f
+  f=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("format","short_video"))' \
+      "$1/00-brief/brief.json" 2>/dev/null || echo short_video)
+  case "$f" in short_video|carousel|single_card|x_post|x_thread) echo "$f" ;;
+    *) echo "unknown-format" ;; esac
 }
 
 # which media stages the format actually needs
@@ -31,10 +34,10 @@ required() {   # echoes the space-separated artefacts a stage must leave behind
     05-voice)      needs_voice  "$fmt" && echo "05-voice/audio/vo-final.mp3 05-voice/audio/stt-words.json 05-voice/voice.json" ;;
     06-pictures)   needs_frames "$fmt" && echo "06-pictures/scene_01.jpg" ;;
     07-assemble)   needs_video  "$fmt" && echo "07-assemble/out/main.mp4" ;;
-    08-check)      needs_frames "$fmt" && echo "08-check/checks.json" ;;
+    08-check)      needs_frames "$fmt" && echo "08-check/checks.json 08-check/frames/frame-00.jpg" ;;
     09-deliver)    printf '09-deliver/page-url.txt 09-deliver/caption.md 09-deliver/message.md 09-deliver/page/index.html 09-deliver/page/pack.zip '
                    needs_video "$fmt" && printf '09-deliver/page/main.mp4 '
-                   needs_frames "$fmt" && printf '09-deliver/page/scene_01.jpg '
+                   { needs_frames "$fmt" && ! needs_video "$fmt"; } && printf '09-deliver/page/scene_01.jpg '
                    echo ;;
   esac
 }
@@ -56,6 +59,34 @@ done_stage() {
     nonempty "$run/$a" || return 1
   done
   case "$stage" in
+    00-brief)
+      python3 - "$run/00-brief/brief.json" <<'PYCHK' || return 1
+import json,sys
+b=json.load(open(sys.argv[1]))
+sys.exit(0 if all(str(b.get(k,"")).strip() for k in ("pillar","promise","audience")) else 1)
+PYCHK
+      ;;
+    01-search)
+      python3 - "$run/01-search/facts.json" <<'PYCHK' || return 1
+import json,sys
+rows=json.load(open(sys.argv[1]))
+ok=[r for r in rows if r.get("url") and r.get("opened") is True]
+sys.exit(0 if len(ok)>=3 else 1)
+PYCHK
+      ;;
+    02-hooks)
+      python3 - "$run/02-hooks/hooks.json" <<'PYCHK' || return 1
+import json,sys
+d=json.load(open(sys.argv[1]))
+hs=d.get("hooks") or []
+c=d.get("chosen")
+sys.exit(0 if len(hs)>=3 and isinstance(c,int) and 1<=c<=len(hs) and d.get("chosen_by") else 1)
+PYCHK
+      ;;
+  esac
+  case "$stage" in
+    08-check)
+      [ "$(ls -1 "$run/08-check/frames" 2>/dev/null | wc -l)" -ge 3 ] || return 1 ;;
     06-pictures|09-deliver)
       # one picture per row in scenes.json, and the same count inside page/ for delivery
       if needs_frames "$fmt"; then
@@ -92,6 +123,11 @@ usage() { echo "usage: guard.sh next <run-dir> | guard.sh check <run-dir> <stage
 cmd="${1:-}"; run="${2:-}"; want="${3:-}"
 [ -n "$cmd" ] && [ -n "$run" ] && [ -f "$run/RECEIPT.md" ] || usage
 
+if [ "$(run_format "$run")" = "unknown-format" ]; then
+  echo "RESULT: brief.json names a format outside the five documented ones" >&2
+  exit 2
+fi
+
 if [ "$cmd" = "next" ]; then
   for s in "${STAGES[@]}"; do done_stage "$run" "$s" || { echo "$s"; exit 0; }; done
   echo "all stages done"; exit 0
@@ -114,6 +150,15 @@ if [ "$cmd" = "verify" ]; then
     urls="$url $url/pack.zip"
     needs_video "$(run_format "$run")" && urls="$urls $url/main.mp4"
     needs_frames "$(run_format "$run")" && urls="$urls $url/scene_01.jpg"
+    pack="$run/09-deliver/page/pack.zip"
+    if [ -s "$pack" ]; then
+      for want in page/index.html caption.md page/pack.zip; do
+        unzip -l "$pack" 2>/dev/null | grep -q "$want" || {
+          echo "RESULT: pack.zip does not contain $want" >&2; exit 1; }
+      done
+      needs_video "$(run_format "$run")" && { unzip -l "$pack" | grep -q "page/main.mp4" || {
+        echo "RESULT: pack.zip does not contain page/main.mp4" >&2; exit 1; }; }
+    fi
     for u in $urls; do
       code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 "$u" 2>/dev/null)
       if [ "$code" != "200" ]; then echo "RESULT: $u returned $code, not 200" >&2; exit 1; fi

@@ -18,8 +18,9 @@
    `(cd runs/<id>/09-deliver && zip -qr page/pack.zip page caption.md)`
 5. Publish and keep the URL:
    `node /data/home/your-setup/scripts/deploy/here-now.mjs runs/<id>/09-deliver/page --name "<title>" | tee runs/<id>/09-deliver/page-url.txt`
-6. Verify all three with `curl -sI` — page, `page/main.mp4`, `page/pack.zip` — and note the 24 h
-   expiry. A new visible revision gets a new folder and a new link, never an overwritten page.
+6. Verify with `curl -sI`: the page and `page/pack.zip`, plus `page/main.mp4` for a video or
+   `page/scene_01.jpg` for a stills deck; note the 24 h expiry. `hooks/guard.sh verify runs/<id>`
+   does these exact checks for you. A new visible revision gets a new folder and a new link, never an overwritten page.
 7. Write the message with that URL in it (`runs/<id>/09-deliver/message.md`, from the template below),
    then hand it over unchanged.
    `page: <url>` · one line of what it is · `video: <url>/main.mp4`

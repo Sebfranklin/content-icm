@@ -1,8 +1,29 @@
-[
-  {
-    "hook": "the opener, exactly as it would be spoken",
-    "formula": "naming the viral-hooks pattern used",
-    "promise": "what the viewer gets if they stay",
-    "facts": [{"claim": "short claim", "url": "https://example.com/page"}]
-  }
-]
+{
+  "hooks": [
+    {
+      "hook": "the opener, exactly as it would be spoken",
+      "formula": "which viral-hooks pattern",
+      "promise": "what the viewer gets if they stay",
+      "facts": [
+        {
+          "claim": "short claim",
+          "url": "https://example.com/page"
+        }
+      ]
+    },
+    {
+      "hook": "second opener, different formula",
+      "formula": "...",
+      "promise": "...",
+      "facts": []
+    },
+    {
+      "hook": "third opener, different formula",
+      "formula": "...",
+      "promise": "...",
+      "facts": []
+    }
+  ],
+  "chosen": 1,
+  "chosen_by": "agent"
+}

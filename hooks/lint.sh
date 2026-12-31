@@ -17,7 +17,7 @@ for g in $GUIDES; do
   grep -q '\.\./' "$g" && { echo "$g: uses ../ instead of repo-root paths"; fail=1; }
   # a stage path inside READS must be written from the run folder
   for p in $(sed -n '/^## READS/,/^## DO/p' "$g" \
-             | grep -oE '(runs/<id>/)?[0-9]{2}-[a-z-]+/[A-Za-z0-9_.<>-]+' \
+             | grep -oE '(runs/<id>/)?[0-9]{2}-[a-z-]+(/[A-Za-z0-9_.<>-]+)?' \
              | grep -vE '^(runs/<id>/)?[0-9]{2}-[a-z-]+/GUIDE\.md$' \
              | grep -v '^runs/' | sort -u); do
     echo "$g: READS names $p without the runs/<id>/ prefix"; fail=1
@@ -27,6 +27,11 @@ done
 # the guides a stage sends the agent into must exist
 for h in $(grep -ohE 'hooks/[a-z]+\.(sh|py)' */GUIDE.md on-demand/*/GUIDE.md AGENT.md | sort -u); do
   [ -f "$h" ] || { echo "a guide names $h, which does not exist"; fail=1; }
+done
+
+# every example file a guide names must exist
+for e in $(grep -ohE '[a-z0-9-]+\.example\.[a-z]+' */GUIDE.md on-demand/*/GUIDE.md | sort -u); do
+  ls */"$e" >/dev/null 2>&1 || { echo "a guide names $e, which does not exist"; fail=1; }
 done
 
 # every shipped example must be valid JSON
