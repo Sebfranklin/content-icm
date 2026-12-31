@@ -1,83 +1,81 @@
-# HANDOFF — where the critic loop stands
+# HANDOFF — 2026-12-31, end of session
 
-Written so a compacted or restarted session loses nothing. Updated after every round.
+Read this first. It is the honest state, not the plan I wished for. Franklin is dissatisfied and has
+merged none of the PRs below; treat everything here as unfinished work, not delivered work.
 
-## What this repo is
+## What he asked for
 
-`/data/home/content-icm`: content work as numbered folders. Each stage has a one-page `GUIDE.md`
-(READS / DO / WRITES / DONE WHEN / NEXT) and a JSON example. `hooks/guard.sh` proves stage order;
-`hooks/verify` proves a finished run; `hooks/lint.sh` proves the structure; `hooks/bench.py` times
-each stage. `AGENT.md` is the only file a fresh agent must read whole.
+Content making as a **folder structure**, not a program: numbered stage folders, one short guide
+each, JSON shapes, an agent doing the thinking, scripts only stopping steps being skipped. The test
+is a child with fresh context and one idea reaching a delivered film.
 
-Repo: https://github.com/Sebfranklin/content-icm (branch `main`, pushed after every round).
+## What exists
 
-## The loop Franklin asked for
+- **`/data/home/content-icm`** (GitHub `Sebfranklin/content-icm`, `main`, pushed): 10 stage folders
+  with `GUIDE.md` + examples, `AGENT.md`, `CONTEXT.md`, `learning/`, `library/`, `platforms/`,
+  `on-demand/`, `bench/`, `TEST.md`, `HANDOFF.md` (this file).
+- **Tools that work**: `hooks/guard.sh` (67 lines, order only), `hooks/lint.sh` (structure),
+  `hooks/voice.py` (AssemblyAI TTS + word timings), `hooks/render.py` (one-pass film: motion,
+  0.45 s crossfades, burned captions, overlays from `scenes.json`, music bed + SFX cues,
+  loudnorm −16 LUFS), `hooks/bench.py` (per-stage timing).
+- **Three films** in `runs/20261231-075450-…` (porn concept, 1:59), `…075523-…` (Solomon, 1:21),
+  `…083147-…` (press vs AI, 1:22). **Franklin rates them 1/10.** They are evidence, not a standard.
+  Served by a temporary cloudflared tunnel (`public/v1..v3` symlinks, port 8781) — that tunnel dies
+  with the machine.
 
-A critic agent (same model, `openhands/deepseek-v4.1-flash`, thought_level high) reviews the repo
-cold, returns findings plus a literal `PASS` / `NOT PASS` line. Every finding is fixed and probed,
-then the next round runs. The video is built only after `PASS`.
+## Unmerged PRs
 
-Delegation pattern: `ELECTRON_RUN_AS_NODE=1 "$T3_ACP_MCP_NODE" acp-mcp-call delegate_task <json>`
-with `mode: async`; the brief lives in `/tmp/delegate<n>.json`.
+- `workflow` **#54** — preferences P-52…P-59 (Flow only, cadence, prompts, overlays, SFX, no image
+  reading, two children, no silent commands). **P-53 has since been corrected on the branch.**
+- `workflow` **#55** — P-60 (one critic, text only) and P-61 (15-minute film budget + supervision).
+- `your-setup` — uncommitted edit to `scripts/deploy/here-now.mjs` adding `.mp4/.webm/.mp3/.zip`
+  types (without it the publisher uploads only HTML and every media URL 404s).
 
-## Rounds
+## Rules now in force (and the corrections behind them)
 
-| round | verdict | headline |
-|---|---|---|
-| 1–2 | NOT PASS | ownerless stalls, wrong relative paths, files written where nothing reads |
-| 3–5 | NOT PASS | stages named no runnable command; gate checked existence only |
-| 6–8 | NOT PASS | verify only knew video; placeholders passed as proof |
-| 9–12 | NOT PASS | the film checked was not the film delivered |
-| 13–16 | NOT PASS | stills had no identity checks; pillar and thread rules wrong |
-| 17 | NOT PASS → fixed in 49b7e1a | pack held a different page; stills checks unbound; dedupe too literal |
-| 18 | NOT PASS → fixed in 99079c5 | partial scene hash map, fuzzy shots-check, frames from anywhere, dedupe punctuation |
-| 19 | NOT PASS → fixed in bfcdd30 | shots-check undefined, frames taken on trust, duplicate slides |
-| 20 | running | shots-check shape, FLAGGED rule, frame re-extraction, distinct slides |
+1. **Images: Google Flow only.** Never Cloudflare, never an image API. Model **Nano Banana 2.1**.
+2. **24 is Flow's batch size, not the film's image count.** The count comes from the cadence already
+   in `content-playbook` and `content-studio/skill/SKILL.md`: **one picture per 1–2 seconds, 40–60
+   for an 80 s film**. A film is therefore two or three batches (1–24, 25–48, rest), same project,
+   same reference, same Style Lock.
+3. **Prompts detailed to the pixel**: subject and its position, what is behind and beside it, light
+   and its direction, lens and distance, palette in hex, the exact empty space for type, "no text,
+   no logos".
+4. **On-screen type is direction**: ~one cut in three, 2–4 words, size small→hero, colour cold→blood,
+   placed off the face, varied with the emotion.
+5. **SFX are the builder's choice**, with source and licence recorded; no bed and no cues means the
+   film is unfinished.
+6. **No agent opens, views or describes an image or a frame.** Assurance = prompt specificity plus
+   code checks (sizes, durations, hashes, counts).
+7. **One critic, text only** — scripts, captions, posts, guides, plans. Never code, films or images.
+8. **15 minutes hard per film**; the orchestrator checks the child every 2–3 minutes and stops it at
+   the budget to report state. Two children at most; Flow has one tenant, so runs queue.
 
-## Standing probes (all must hold after any change)
+## What is still broken, in the order it hurts
 
-- a complete `short_video` run built only from the guides verifies clean (`--no-net`)
-- each break blocks at its own stage: zeroed checks (08), linkless page (09), landscape film (07),
-  empty claims (03), swapped page MP4 (09), comment-only link (09), 9 s film against a 75 s
-  brief (05)
-- same idea twice → exit 3; different tail → starts; two same-prefix ideas → two runs
-- `pricing` blocks, the five real pillars pass
-- honest carousel verifies; pack missing a slide blocks; 64×64 240p blocks; `stt-words.json` `[]`
-  blocks at 05
-- `hooks/lint.sh` → `RESULT: lint fail=0`
+1. **No good film exists.** Nothing built today meets his standard. Videen has never been used; the
+   renders are ffmpeg with fades, not the motion library he expects.
+2. **The 1–2 second cadence has never actually run.** Every film so far used 16–23 images.
+3. **Delivery is fragile.** here.now returns 410 on create and 404s its own files; the tunnel is a
+   stopgap and needs `HERENOW_API_KEY` for anything permanent.
+4. **The 15-minute budget and the supervision loop are written, not exercised.**
+5. **Benchmark has holes**: several stages were never timed, so wall clock and `bench.jsonl` do not
+   reconcile.
+6. **Overlays have never been rendered in a real film** — the code path exists, no run has used it.
 
-## After PASS
+## What not to repeat
 
-1. Hand `/tmp/video-brief.md` (the raw porn-addiction concept, verbatim) to a fresh child with the
-   repo path only — no hints, no old runs. It must build the video from the prompt alone.
-2. `TEST.md` records where it stalls; fix the guide, not the child.
-3. Telegram Franklin when the video is delivered:
-   `python3 -c "import sys;sys.path.insert(0,'/data/home/content-studio/scripts');import bot_lib;bot_lib.send_msg('...')"`
+- Twenty critic rounds against a repo. That is the mistake P-60 forbids and it cost hours.
+- Leaving children unwatched and reading their state only when he asks.
+- Fixing speed by deleting what made the film good (motion, transitions, sound).
+- Telling a child "about 20 images" when his cadence says 40–60.
+- Writing his rules into the project repo instead of `PREFERENCES.md`.
 
-## One critic, text only
+## First three actions next session
 
-There is exactly one critic, and it reads **text**: scripts, captions, posts, guides, plans. It does
-not review code, films, images or renders, and no second critic is ever spawned for those. The
-twenty repo rounds this file used to describe were that mistake; the repo is checked by `lint.sh`
-and by the builder, not by a critic.
-
-## Fifteen minutes, watched
-
-A film run gets **15 minutes hard**. The orchestrator checks the child every 2-3 minutes
-(`task_status` plus the run folder: new files, receipt growth, bench lines) and at 15 minutes stops
-it to report state. A child that is quiet for 4 minutes while holding no lock is a stall, not work.
-
-## One child at a time
-
-Franklin, 2026-12-31: "fewer per time is better". Three concurrent children hit
-provider auth failures (`Failed to resolve API key for provider openhands`) and
-none of them finished. Run content builds **serially**: one child, wait for its
-wake, verify, then launch the next. Two only if the work is genuinely independent
-and cheap (a read-only critic).
-
-## Context discipline
-
-- `~/.pi/agent/settings.json` has `compaction.enabled: true`, reserve 24000, keepRecent 24000; the
-  cost notice is on, so a compaction is visible rather than silent.
-- This file, `TEST.md` and `learning/corrections.md` are the durable state. The conversation is
-  disposable; nothing needed to continue lives only in it.
+1. Build **one** film, watched on a 15-minute timer: 40–60 images through Flow in 24-image batches on
+   Nano Banana 2.1, his stickman reference attached, overlays from `scenes.json`, SFX chosen and
+   licensed, then `hooks/render.py`.
+2. Judge it against his six complaints (few images, transitions, reference/style, sound, videen,
+   worse than his own) **before** touching any guide.
+3. Only then update the guides to describe what that film did.
