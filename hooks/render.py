@@ -44,23 +44,40 @@ def ts(t):
     return f"{h}:{m:02d}:{s:05.2f}"
 
 
-COLORS = {"white": "&H00FFFFFF", "warm": "&H003CD2FF", "cold": "&H00FFD2A0",
+COLORS = {"charcoal": "&H00181B1E", "white": "&H00181B1E", "warm": "&H003CD2FF", "cold": "&H00C86E00",
           "ember": "&H001860E8", "blood": "&H002020E8"}
+# white text on bone-white gouache paper is invisible (Franklin: "captions are hidden") —
+# every light request is remapped to charcoal ink #1E1B18, the same ink as the line work
 SIZES = {"small": 0.035, "medium": 0.055, "large": 0.075, "hero": 0.098}
-PLACE = {"left third": "4", "right third": "6", "lower band": "2", "top band": "8",
-         "upper left band": "7", "upper right band": "9", "lower left band": "1", "bottom band": "2"}
+# place -> (alignment, x fraction, y fraction) of the text's own anchor box.
+# \pos is used for every overlay, so a tag can never drift: the animation moves from
+# an offset of its OWN anchor back to it, instead of jumping to a hard-coded point
+# (the old \move(86,960) put a right-aligned card's right edge at x=86, i.e. off the
+# left of the frame, and dropped an "upper left band" card at mid-height over the subject).
+PLACE = {"left third": ("4", 0.07, 0.50), "right third": ("6", 0.93, 0.50),
+         "lower band": ("2", 0.50, 0.86), "bottom band": ("2", 0.50, 0.90),
+         "top band": ("8", 0.50, 0.12), "upper left band": ("7", 0.07, 0.14),
+         "upper right band": ("9", 0.93, 0.14), "lower left band": ("1", 0.07, 0.80),
+         "lower right band": ("3", 0.93, 0.80)}
 
 def fit_size(txt, base, W):
-    """shrink until the line fits inside 88% of the frame width (0.55 is a generous DejaVu width factor)"""
+    """shrink until the line fits inside 86% of the frame width (0.58 is DejaVu Sans Bold at caps)"""
     size = base
-    while size > 24 and len(txt) * 0.55 * size > 0.88 * W:
+    while size > 24 and len(txt) * 0.58 * size > 0.86 * W:
         size = max(24, int(size * 0.9))
     return size
 
 
 def overlay_events(scenes, holds, W, H):
-    """one Dialogue per overlay, timed to its own cut inside the scene"""
-    ev, t0 = [], 0.0
+    """one Dialogue per overlay, timed to its own cut inside the scene
+
+    A card that is on screen for 1.5s reads as a flash — Franklin's "they don't even show".
+    So each card is opened on its own cut and held for MIN_HOLD seconds, sliding into the
+    tail of its scene and never into the next card's start.
+    """
+    MIN_HOLD = 2.4
+    rows = []                                    # (start, requested end, alignment, x, y, size, colour, anim, text)
+    ev, t0, = [], 0.0
     for s, hold in zip(scenes, holds):
         ov = s.get("overlay")
         cuts = s.get("cuts") or [{"framing": "wide", "hold": hold}]
@@ -70,16 +87,29 @@ def overlay_events(scenes, holds, W, H):
             end = t0 + hold - cut_len * 0.1
             size = fit_size(str(ov["text"]), int(H * SIZES.get(ov.get("size", "medium"), 0.055)), W)
             col = COLORS.get(ov.get("color", "white"), COLORS["white"])
-            al = PLACE.get(ov.get("place", "lower band"), "2")
-            anim = {"pop": "{\\fad(120,0)\\fscx80\\fscy80\\t(0,160,\\fscx100\\fscy100)}",
-                    "slide-in": "{\\fad(80,0)\\move(" + f"{int(W*0.08)},{int(H*0.5)},{int(W*0.07)},{int(H*0.5)}" + ")}",
-                    "word-by-word": "{\\fad(60,0)}",
-                    "typewriter": "{\\fad(30,0)}"}.get(ov.get("anim", "pop"), "{\\fad(120,0)}")
+            al, xf, yf = PLACE.get(ov.get("place", "lower band"), PLACE["lower band"])
+            px, py = int(W * xf), int(H * yf)
+            # slide-in travels from 26px right of its anchor, so a right-third card still
+            # starts inside the frame (0.93W + 26 < W) and settles on its own edge; \move sets
+            # the position itself, so it replaces \pos rather than following it (later tag wins)
+            slide = ov.get("anim") == "slide-in"
+            place = (f"\\move({px + 26},{py},{px},{py})" if slide else f"\\pos({px},{py})")
+            anim = {"pop": "\\fad(120,0)\\fscx80\\fscy80\\t(0,160,\\fscx100\\fscy100)",
+                    "slide-in": "\\fad(80,0)",
+                    "word-by-word": "\\fad(60,0)",
+                    "typewriter": "\\fad(30,0)"}.get(ov.get("anim", "pop"), "\\fad(120,0)")
             txt = str(ov["text"]).replace("\n", " ")
-            # every override tag must live inside ONE { } block; anim's own braces are merged in,
-            # otherwise libass prints the bare tags as literal text — the "scrambled" scribble on screen
-            ev.append(f"Dialogue: 1,{ts(start)},{ts(end)},Overlay,,0,0,0,,{{{anim.strip('{}')}\\an{al}\\fs{size}\\c{col}&}}{txt}")
+            # every override tag must live inside ONE { } block, otherwise libass prints the
+            # bare tags as literal text — the "scrambled" scribble Franklin saw
+            rows.append((start, end, al, place, size, col, anim, txt))
         t0 += hold
+    film_end = sum(holds)
+    for i, (start, end, al, place, size, col, anim, txt) in enumerate(rows):
+        end = max(end, start + MIN_HOLD)
+        if i + 1 < len(rows):                    # never overrun the next card
+            end = min(end, rows[i + 1][0] - 0.15)
+        end = min(end, film_end - 0.05)
+        ev.append(f"Dialogue: 1,{ts(start)},{ts(end)},Overlay,,0,0,0,,{{{anim}\\an{al}{place}\\fs{size}\\c{col}&}}{txt}")
     return ev
 
 
@@ -111,8 +141,8 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         start = ch[0]["start"]
         nxt = chunks[i + 1][0]["start"] if i + 1 < len(chunks) else ch[-1]["end"] + 0.4
         end = min(max(ch[-1]["end"], nxt), ch[-1]["end"] + 0.6)
-        line = "".join("{\\k%d}%s " % (max(1, int((w["end"] - w["start"]) * 100)), w["word"]) for w in ch)
-        body.append(f"Dialogue: 0,{ts(start)},{ts(end)},Cap,,0,0,0,,\\fs{fit[i]}{line.strip()}")
+        line = " ".join(w["word"] for w in ch)   # plain words: the karaoke \k highlight read as scribble
+        body.append(f"Dialogue: 0,{ts(start)},{ts(end)},Cap,,0,0,0,,{{\\fs{fit[i]}}}{line.strip()}")   # tag inside braces or it prints literally
     body.extend(extra)
     open(out, "w", encoding="utf-8").write("\n".join(body) + "\n")
 
@@ -122,7 +152,7 @@ def main() -> int:
         print("usage: render.py runs/<id> [--music file]", file=sys.stderr); return 2
     R = sys.argv[1].rstrip("/")
     music = sys.argv[sys.argv.index("--music") + 1] if "--music" in sys.argv else None
-    no_captions = "--no-captions" in sys.argv   # strip the karaoke captions: voice-led films read cleaner without them
+    no_captions = "--no-captions" in sys.argv   # key-phrase cards only, no captions
 
     brief = jload(f"{R}/00-brief/brief.json", {}) or {}
     scenes = jload(f"{R}/03-script/scenes.json")
@@ -181,13 +211,10 @@ def main() -> int:
         prev = f"[v{i}]"
         acc += clip_holds[i]   # the fade overlaps into each clip's own tail: subtracting gap here per clip stole 0.45s x every cut and cut the film to 45.6s against a 73s voice
     ass = f"{out}/captions.ass"
-    if no_captions:
-        # overlays only: the karaoke captions are the scribble Franklin flagged; keep the clean key-phrase cards
-        captions([], ass, W, H, overlay_events(scenes, holds, W, H))
-        filt.append(f"{prev}ass={os.path.abspath(ass)}[vout]")
-    else:
-        captions(words, ass, W, H, overlay_events(scenes, holds, W, H))
-        filt.append(f"{prev}ass={os.path.abspath(ass)}[vout]")
+    # captions burn by default again: plain words (no karaoke), charcoal on bone-white — visible in 9:16.
+    # --no-captions keeps only the key-phrase cards, for Franklin's “no text at all” option.
+    captions([] if no_captions else words, ass, W, H, overlay_events(scenes, holds, W, H))
+    filt.append(f"{prev}ass={os.path.abspath(ass)}[vout]")
     silent = f"{out}/silent.mp4"
     sh(*argv, "-filter_complex", ";".join(filt), "-map", "[vout]",
        "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", "-crf", "22",
