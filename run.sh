@@ -39,8 +39,14 @@ import json, sys, pathlib
 rid, account, fmt, idea = sys.argv[1:5]
 p = pathlib.Path("runs")/rid/"00-brief"/"brief.json"
 b = json.loads(p.read_text())
-b.update(run=rid, account=account, format=fmt, idea=idea, promise="", audience="",
-         must_say=[], must_not=[], length_target_seconds=75 if fmt == "short_video" else 0)
+# nothing is inherited from the template except shape: pillar, ratio and platform
+# follow this run's account and format, and the pillar stays blank for the agent to pick.
+ratio = {"short_video": "9:16", "carousel": "4:5", "single_card": "4:5",
+         "x_post": "16:9", "x_thread": "16:9"}.get(fmt, "9:16")
+plat = {"x_post": ["x"], "x_thread": ["x"]}.get(fmt, ["tiktok", "instagram"])
+b.update(run=rid, account=account, format=fmt, idea=idea, pillar="", ratio=ratio,
+         platform=plat, promise="", audience="", must_say=[], must_not=[],
+         length_target_seconds=75 if fmt == "short_video" else 0)
 p.write_text(json.dumps(b, indent=2) + "\n")
 PY
 

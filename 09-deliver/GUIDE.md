@@ -1,30 +1,33 @@
 # 09-deliver — one page, one button, one message
 
 ## READS
-`07-assemble/out/` · `08-check/checks.json` · `03-script/` (caption/hashtags)
+`runs/<id>/07-assemble/out/` · `runs/<id>/08-check/checks.json` · `runs/<id>/00-brief/brief.json`
+`platforms/<account>.md` (caption rules) · `platforms/<platform>.md`
 
 ## DO
-1. Caption first (the picture is already made): the line that survives the fold, then body, then
-   the ask, then three hashtags on a second line.
-2. Build the page: direct download button for the main MP4, second for the full pack, preview grid.
-3. New folder per visible revision, so every version gets its own link — never overwrite a page
-   he already looked at.
-4. Publish with `node /data/home/your-setup/scripts/deploy/here-now.mjs runs/<id>/09-deliver/page --name "<title>"`, then
-   verify the page and the file both return 200 (`curl -sI`), and note the 24 h expiry.
-5. Deliver with the message, not a bare link: page link, live-site link where relevant, and
-   copy-paste text ready to send.
+1. Caption first: the line that survives the fold, then body, then the ask, three hashtags on a
+   second line. Save it before building anything.
+2. Build the page **with the media inside it** — `here-now.mjs` only walks the folder it is given,
+   so a download button pointing outside `page/` is a 404:
+   `mkdir -p runs/<id>/09-deliver/page` then copy `main.mp4` and the pack zip into it, and write
+   `page/index.html` with a direct download button for each.
+3. Publish: `node /data/home/your-setup/scripts/deploy/here-now.mjs runs/<id>/09-deliver/page --name "<title>"`
+4. Verify all three with `curl -sI` and note the 24 h expiry; a new visible revision gets a new
+   folder and a new link, never an overwritten page.
+5. Deliver with the message: page link, the site link where relevant, and copy-paste text.
 
 ## WRITES
-`runs/<id>/09-deliver/caption.md` · `page/index.html` · `page-url.txt` · `pack.zip` · `message.md`
+`runs/<id>/09-deliver/caption.md` · `page/index.html` · `page/main.mp4` · `page-url.txt` ·
+`pack.zip` · `message.md`
 
 ## DONE WHEN
-- [ ] page returns 200 on all three: page, MP4, zip
-- [ ] the message contains the link and is ready to send unchanged
-- [ ] expiry stated in the reply
+- [ ] page, MP4 and zip all return 200
+- [ ] `page/main.mp4` exists inside the published folder
+- [ ] the message carries the link and is ready to send unchanged
 
 ## NEXT
-none — post the run.
-Append the topic to `library/topics-log.md`. Open `learning/` if he changed anything.
+none — post the run. Append the topic to `library/topics-log.md`, and if he changed anything,
+open `learning/corrections.md`.
 
 ## Skills
-`content-playbook` ticket 11 · `ig-caption` / platform caption skill.
+`content-playbook` ticket 11 · `ig-caption` or the platform caption skill.

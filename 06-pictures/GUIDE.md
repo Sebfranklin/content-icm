@@ -1,22 +1,25 @@
-# 06-pictures — one frame per scene, no picture API
+# 06-pictures — one frame per scene
 
 ## READS
-`03-script/scenes.json` · `05-voice/audio/stt-words.json` · `prompts.example.md`
-`CONTEXT.md` (stickman rule) · `platforms/`
+`runs/<id>/03-script/scenes.json` · `runs/<id>/05-voice/audio/stt-words.json`
+`prompts.example.md` · `CONTEXT.md` (stickman rule) · `platforms/<account>.md`
 
 ## DO
-1. Write every prompt first, all of them, before generating anything. Show them in chat as one
-   code block so he can generate in parallel if he wants.
-2. Each prompt carries: ratio from `brief.ratio`, one visual world used across the deck, the
-   style, "no text, no logos", and where the empty space sits for the caption.
-3. Generate with the `google-flow` skill (headed Chromium/CDP on `:2`, profile
-   `/data/home/.config/chromium-aistudio`) — Nano Banana 2.1, same project, previous picture as reference,
-   never a picture API for a normal post.
-4. Name files `scene_01.jpg`… in scene order and drop them into `06-pictures/`.
-5. Critic reads the shot list once (line ↔ picture) and flags mismatches. Regenerate only those.
+1. Write every prompt first, all of them, before generating anything; show them as one code block.
+2. Each prompt carries: ratio from `runs/<id>/00-brief/brief.json`, one visual world across the
+   deck, the style, "no text, no logos", and where the empty space sits for the caption.
+3. Route A — owner present: `google-flow` skill (headed Chromium, CDP `:9222`, profile
+   `/data/home/.config/chromium-aistudio`, Nano Banana 2.1, same project, previous picture as
+   reference). This is the default and the only route that matches his look.
+4. Route B — no owner, no browser, or Flow refused: Cloudflare Workers AI, one call per scene:
+   `python3 /data/home/content-studio/scripts/cloudflare_image.py --prompt "<prompt>" --out runs/<id>/06-pictures/scene_01.jpg`
+   Say plainly in the run receipt which route was used and that Route B is a placeholder.
+5. Save as `runs/<id>/06-pictures/scene_NN.jpg`, in scene order.
+6. One critic read of the shot list (spoken line ↔ picture) before generating; regenerate only
+   the frames it flags.
 
 ## WRITES
-`runs/<id>/06-pictures/prompts.md` · `scene_NN.jpg` · `shots-check.md`
+`runs/<id>/06-pictures/prompts.md` · `runs/<id>/06-pictures/scene_NN.jpg` · `shots-check.md`
 
 ## DONE WHEN
 - [ ] prompt count equals scene count, no extras
@@ -27,4 +30,4 @@
 `07-assemble/GUIDE.md`
 
 ## Skills
-`google-flow` · `content-playbook` ticket 06.
+`google-flow` (Route A) · `content-playbook` ticket 06.

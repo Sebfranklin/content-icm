@@ -5,7 +5,8 @@
 `brief.example.json` (the shape)
 
 ## DO
-1. `run.sh` already wrote account, format and the idea into `brief.json`. Use them; do not re-ask.
+1. `run.sh` already wrote account, format, ratio, platform and the idea into `brief.json`, and
+   left `pillar` blank on purpose. Use what is there; do not re-ask.
 2. Write the idea **in his words** into `idea`. Never improve it at this stage.
 3. Name the promise: one sentence a viewer would repeat to a friend.
 4. Name the format, ratio and platform from `platforms/`; do not invent a ratio.

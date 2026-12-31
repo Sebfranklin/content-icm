@@ -1,27 +1,31 @@
-# 07-assemble — captions, cuts, sound, render
+# 07-assemble — captions, cuts, render
 
 ## READS
-`03-script/` · `05-voice/` · `06-pictures/` · `runs/<id>/04-text-check/verdict.json` · `CONTEXT.md`
+`runs/<id>/03-script/scenes.json` · `runs/<id>/05-voice/` · `runs/<id>/06-pictures/`
+`runs/<id>/04-text-check/verdict.json` · `CONTEXT.md`
 
 ## DO
-1. Refuse to start if `runs/<id>/04-text-check/verdict.json` is missing or not `pass`. Say so and stop.
-2. Captions from `stt-words.json`: karaoke word highlight, timings from the STT, never chunked by script.
-3. Scene cuts on the spoken phrase timestamp, crossfade accounted for.
-4. Sound: honour G-SOUND — a music/SFX file with a licence record in `audio/music` or `audio/sfx`,
-   `LICENCE.txt` beside it, cues derived from the final timings. Voice-only only if he said so.
-5. Render, then encode HEVC under 25 MB; H.264 fallback plus a 240p viewing copy.
+1. Refuse to start with `hooks/guard.sh check runs/<id> 07-assemble`; exit 1 means an earlier
+   stage is unproven. Say which one and stop.
+2. One command renders the piece: stills cut to their own measured time, captions burned from
+   `stt-words.json` as a rolling karaoke line, voice laid under:
+   `python3 hooks/render.py runs/<id>`  (add `--hevc` when the file must ship under 25 MB)
+3. It writes the slow push-in itself, so a still frame never reads as a dead slide. If a scene
+   needs a real camera move or a second layer, that is a `cinetic` job, not this one.
+4. Sound beyond the voice is on demand: `on-demand/music/GUIDE.md` mixes a licensed bed in after
+   the render. The renderer ships voice-only, and says so.
+5. Check the file: `ffprobe -v error -show_entries format=duration:stream=width,height,codec_name runs/<id>/07-assemble/out/main.mp4`
 
 ## WRITES
-`runs/<id>/07-assemble/out/main.mp4` · `index.html` · `audio/` (mix + licence records)
+`runs/<id>/07-assemble/out/main.mp4` · `main-240p.mp4` · `captions.ass`
 
 ## DONE WHEN
-- [ ] `ffprobe` confirms duration, ratio and both audio channels
-- [ ] main file under 25 MB, fallback plays
-- [ ] every sound file has its licence line
-- [ ] 240p copy exists
+- [ ] `ffprobe` shows the ratio from `brief.json`, a video stream and an audio stream
+- [ ] main file under 25 MB, 240p copy exists
+- [ ] one frame pulled at 2 s shows the caption inside the safe area, not cut at the edge
 
 ## NEXT
 `08-check/GUIDE.md`
 
 ## Skills
-`content-playbook` tickets 08–10 · `cinetic` only if a motion piece, not a talking edit.
+`content-playbook` tickets 08–10 · `cinetic` only for a real motion piece.

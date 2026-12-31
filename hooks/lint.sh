@@ -14,6 +14,13 @@ for d in 0*/; do
   grep -q '\.\./' "$g" && { echo "$g: uses ../ instead of repo-root paths"; fail=1; }
 done
 grep -q "hooks/guard.sh" AGENT.md || { echo "AGENT.md never tells the agent to run the gate"; fail=1; }
+for h in $(grep -ohE "hooks/[a-z]+\.(sh|py)" */GUIDE.md AGENT.md | sort -u); do
+  [ -f "$h" ] || { echo "a guide names $h, which does not exist"; fail=1; }
+done
+for x in $(ls */*.example.json 2>/dev/null); do
+  [ -e "$x" ] || continue
+  python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$x" 2>/dev/null || { echo "$x is not valid JSON"; fail=1; }
+done
 [ -f 04-text-check/verdict.json ] && { echo "a passed verdict is shipped; the door starts open"; fail=1; }
 echo "RESULT: lint fail=$fail"
 exit $((fail > 0))

@@ -23,6 +23,13 @@ You follow them in order. You never skip one, and you never invent a stage.
 5. Money, messaging a new person, or deleting an original: ask first. Everything else, decide and
    continue.
 
+## The helpers that already exist
+
+Do not build a pipeline. These four are the whole tool floor:
+
+    hooks/guard.sh   the stage gate          hooks/lint.sh    the structure check
+    hooks/voice.py   speech + word timings   hooks/render.py  scenes + voice -> MP4
+
 ## Where you start
 
     ./run.sh "the idea in his words"

@@ -1,28 +1,28 @@
-# 05-voice — the narration
+# 05-voice — narration and the word timings everything downstream needs
 
 ## READS
-`03-script/script.md` (`spoken` block) · `CONTEXT.md`
+`runs/<id>/03-script/script-direct.txt` · `CONTEXT.md`
 
 ## DO
-1. Voice: `python3 /data/home/content-studio/scripts/tts.py --text script-direct.txt --voice aai-irwin --out vo-raw.wav`,
-   then `ffmpeg -i vo-raw.wav vo-final.mp3`. Never a different voice unless he asked.
-2. Keep the `spoken` version for TTS (capitals and punctuation are the direction); the display
-   version stays normal case.
-3. Measure the pace. If it is under 170 wpm, speed it with `ffmpeg atempo` and re-measure; write
-   the wpm into `voice.json`.
-4. Word timings: Cactus Whistle local STT into `audio/stt-words.json`. These feed captions and
-   scene cuts — if the voice changes, both are rebuilt, never patched.
+1. One command does the whole stage — speech, mp3, and the word timings the captions and
+   the scene cuts are built from:
+   `python3 hooks/voice.py runs/<id>`  (add `--speed 1.05` only if the pace note asks for it)
+2. Read the printed wpm. Between 170 and 200 is the standing target; the script prints the exact
+   `--speed` to re-run with, so use that number rather than guessing.
+3. Only if the voice changed, re-run it. Captions and cuts are rebuilt from the timings, never patched.
+4. A different voice only when he asked for one.
 
 ## WRITES
-`runs/<id>/05-voice/audio/vo-final.mp3` · `stt-words.json` · `voice.json` (wpm, voice id, date)
+`runs/<id>/05-voice/audio/vo-final.mp3` · `audio/stt-words.json` · `voice.json`
+(from `voice.example.json`; the helper fills it)
 
 ## DONE WHEN
 - [ ] duration within 10% of `length_target_seconds`
-- [ ] `wpm` recorded and between 170 and 200
-- [ ] `stt-words.json` covers every spoken word, first word at 0.0
+- [ ] `wpm` printed and between 170 and 200, or the suggested re-run was done
+- [ ] `stt-words.json` covers every spoken word, first word starting near 0
 
 ## NEXT
 `06-pictures/GUIDE.md`
 
 ## Skills
-`content-playbook` ticket 07.
+`content-playbook` ticket 07 (the method; this repo carries the command).
