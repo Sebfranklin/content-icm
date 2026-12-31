@@ -2,3 +2,6 @@
 
 | date | run | hook | account |
 |---|---|---|---|
+| 2026-12-31 | 20261231-073513-porn-is-sweet-until-you-learn-the-true-d-86b9cd | Porn is sweet, or so you might think, until you learn the true disadvantages of it | personal |
+| 2026-12-31 | 20261231-075450-porn-looks-sweet-until-you-see-what-it-a-0654d4 | Porn is sweet, or so you might think, until you actually learn the true disadvantages of it | personal |
+| 2026-12-31 | 20261231-075523-solomon-had-unlimited-money-unlimited-wo-4c9814 | Solomon had unlimited money, unlimited women and unlimited time, and he called all of it smoke. | personal |

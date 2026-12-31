@@ -43,12 +43,17 @@ def ass_time(t: float) -> str:
 
 
 def build_ass(words, out_path, width, height):
-    """Rolling karaoke: chunks of at most 5 words; the word being spoken is the
-    highlight colour, words already spoken are white (ASS \\k semantics)."""
+    """Rolling karaoke: chunks of at most 4 words; the word being spoken is the
+    highlight colour, words already spoken are white (ASS \\k semantics).
+
+    Four words, not five, and WrapStyle 0 rather than 2: at a 92 px face a
+    five-word chunk on a 1080 wide frame ran past both edges and the caption was
+    cut off in the burn-in. Wrapping inside the margins keeps every word on
+    screen."""
     chunks, cur = [], []
     for w in words:
         cur.append(w)
-        if len(cur) >= 5 or w["word"][-1] in ".!?" or (w["end"] - cur[0]["start"]) > 2.4:
+        if len(cur) >= 4 or w["word"][-1] in ".!?" or (w["end"] - cur[0]["start"]) > 2.4:
             chunks.append(cur); cur = []
     if cur:
         chunks.append(cur)
@@ -57,7 +62,7 @@ def build_ass(words, out_path, width, height):
 ScriptType: v4.00+
 PlayResX: {width}
 PlayResY: {height}
-WrapStyle: 2
+WrapStyle: 0
 ScaledBorderAndShadow: yes
 
 [V4+ Styles]

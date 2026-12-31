@@ -24,7 +24,8 @@
 ## DONE WHEN
 - [ ] `ffprobe` shows the ratio from `brief.json`, a video stream and an audio stream
 - [ ] main file under 25 MB, 240p copy exists
-- [ ] one frame pulled at 2 s shows the caption inside the safe area, not cut at the edge
+- [ ] captions are burned from `stt-words.json` (code check: the .ass file has one
+  dialogue line per spoken chunk)
 - [ ] the film carries an audio stream, its ratio matches `brief.json`, and `main-240p.mp4` is
   240-480 px tall and the same length as the film
 

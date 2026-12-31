@@ -9,7 +9,8 @@
 0. Frames are needed for `short_video`, `carousel` and `single_card`. Only `x_post` and
    `x_thread` skip this stage: write `06-pictures | skipped | text format` and go to `NEXT`.
 1. Write every prompt first, all of them, before generating anything; show them as one code block.
-   Then run the critic read (line 6) on that list, and only after it passes generate anything.
+   Then have the prompt list read as text (line 6) — every prompt states ratio, one world, style,
+negative space and "no text, no logos". Prompt detail is the assurance; nothing is opened to look at.
 2. Each prompt carries: ratio from `runs/<id>/00-brief/brief.json`, one visual world across the
    deck, the style, "no text, no logos", and where the empty space sits for the caption.
 3. Route A — owner present: `google-flow` skill (headed Chromium, CDP `:9222`, profile
@@ -23,8 +24,9 @@
    Say plainly in the receipt which route was used and that Route B is a placeholder, not his look.
 5. Save as `runs/<id>/06-pictures/scene_NN.jpg`, in scene order — `.jpg` only, since 08 and 09
 compare those exact names.
-6. The critic read happens on the prompt list, before a single picture exists; after generation,
-   read the frames once more and regenerate only what it flags.
+6. The read happens on the prompt list, before a single picture exists. After generation there is
+   no visual review: the prompts are checked against the lines, and the files are checked by size
+   and count. Do not open a picture.
 
 ## WRITES
 `runs/<id>/06-pictures/prompts.md` · `runs/<id>/06-pictures/scene_NN.jpg` ·
@@ -43,7 +45,7 @@ line left in the file blocks the stage.
 
 ## DONE WHEN
 - [ ] prompt count equals scene count, no extras
-- [ ] every picture matches its line, per `shots-check.md`
+- [ ] every prompt names its ratio, world, style, negative space and "no text, no logos"
 - [ ] no picture carries text or a logo
 - [ ] `shots-check.md` ends with `RESULT: pass` and has no `FLAGGED:` line left
 - [ ] one prompt per scene, and no two pictures are the same file

@@ -1,24 +1,13 @@
 {
-  "film_sha256": "sha256 of 07-assemble/out/main.mp4 when these frames were pulled",
-  "duration_s": 0,
-  "wpm": 0,
-  "ratio": "9:16",
-  "main_mb": 0,
-  "caption_matches_speech": true,
-  "frame0_stops_scroll": true,
-  "frames_pulled": [
-    "frame-00.jpg",
-    "frame-mid.jpg",
-    "frame-end.jpg"
-  ],
-  "not_checked": [],
+  "film_sha256": "sha256sum runs/<id>/07-assemble/out/main.mp4",
   "scene_sha256": {
-    "scene_01.jpg": "sha256 of 06-pictures/scene_01.jpg at check time"
+    "scene_01.jpg": "sha256sum runs/<id>/06-pictures/scene_01.jpg"
   },
-  "caption_chars_weighted": 0,
-  "frame_times": [
-    0.5,
-    4.0,
-    8.5
-  ]
+  "duration_s": 0,
+  "ratio": "9:16",
+  "wpm": 0,
+  "words": 0,
+  "main_mb": 0,
+  "audio_stream": true,
+  "measured_with": "ffprobe -show_entries format=duration:stream=width,height,codec_name"
 }

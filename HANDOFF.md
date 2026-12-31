@@ -54,6 +54,14 @@ with `mode: async`; the brief lives in `/tmp/delegate<n>.json`.
 3. Telegram Franklin when the video is delivered:
    `python3 -c "import sys;sys.path.insert(0,'/data/home/content-studio/scripts');import bot_lib;bot_lib.send_msg('...')"`
 
+## One child at a time
+
+Franklin, 2026-12-31: "fewer per time is better". Three concurrent children hit
+provider auth failures (`Failed to resolve API key for provider openhands`) and
+none of them finished. Run content builds **serially**: one child, wait for its
+wake, verify, then launch the next. Two only if the work is genuinely independent
+and cheap (a read-only critic).
+
 ## Context discipline
 
 - `~/.pi/agent/settings.json` has `compaction.enabled: true`, reserve 24000, keepRecent 24000; the
