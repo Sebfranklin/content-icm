@@ -1,7 +1,7 @@
 # 03-script — the spoken script and the scenes
 
 ## READS
-`02-hooks/hooks.json` (`chosen`) · `01-search/facts.json` · `learning/rules.md`
+`runs/<id>/02-hooks/hooks.json` (`chosen`) · `runs/<id>/01-search/facts.json` · `learning/rules.md`
 `learning/voice.md` · `script.example.md` · `scenes.example.json`
 
 ## DO

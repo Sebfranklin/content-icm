@@ -56,11 +56,32 @@ done_stage() {
     nonempty "$run/$a" || return 1
   done
   case "$stage" in
-    04-text-check) grep -q '"script": *"pass"' "$run/04-text-check/verdict.json" 2>/dev/null || return 1 ;;
+    06-pictures|09-deliver)
+      # one picture per row in scenes.json, and the same count inside page/ for delivery
+      if needs_frames "$fmt"; then
+        local n total=0 have=0 dir
+        total=$(python3 -c 'import json,sys;print(len(json.load(open(sys.argv[1]))))' "$run/03-script/scenes.json" 2>/dev/null) || return 1
+        [ "${total:-0}" -gt 0 ] || return 1
+        if [ "$stage" = "06-pictures" ]; then dir="$run/06-pictures"; else dir="$run/09-deliver/page"; fi
+        for n in $(seq 1 "$total"); do
+          if [ -s "$dir/scene_$(printf '%02d' "$n").jpg" ] || [ -s "$dir/scene_$(printf '%02d' "$n").png" ]; then
+            have=$((have+1))
+          fi
+        done
+        [ "$have" -eq "$total" ] || return 1
+      fi ;;
+  esac
+  case "$stage" in
+    04-text-check)
+        for k in script critic facts platform; do
+          grep -q "\"$k\": *\"pass\"" "$run/04-text-check/verdict.json" 2>/dev/null || return 1
+        done ;;
     07-assemble)
         local mp4="$run/07-assemble/out/main.mp4"
         ffprobe -v error -show_entries format=duration "$mp4" >/dev/null 2>&1 || return 1
-        ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 "$mp4" 2>/dev/null | grep -q audio || return 1 ;;
+        ffprobe -v error -select_streams a -show_entries stream=codec_type -of csv=p=0 "$mp4" 2>/dev/null | grep -q audio || return 1
+        nonempty "$run/07-assemble/out/main-240p.mp4" || return 1
+        [ "$(stat -c%s "$mp4")" -lt 25000000 ] || return 1 ;;
     09-deliver)    grep -qE 'https?://' "$run/09-deliver/page-url.txt" 2>/dev/null || return 1 ;;
   esac
   return 0

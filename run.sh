@@ -9,6 +9,9 @@ idea="${1:-}"
 account="${2:-personal}"
 format="${3:-short_video}"
 
+case "$format" in short_video|carousel|single_card|x_post|x_thread) ;; *)
+  echo "unknown format: $format (short_video|carousel|single_card|x_post|x_thread)" >&2; exit 2 ;; esac
+
 if [ -z "$idea" ]; then
   echo "usage: ./run.sh \"the idea\" [personal|trixel] [single_card|carousel|short_video|x_post|x_thread]" >&2
   exit 2

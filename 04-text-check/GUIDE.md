@@ -1,7 +1,7 @@
 # 04-text-check — the gate before any pixel exists
 
 ## READS
-`03-script/script.md` · `03-script/claims.json` · `01-search/facts.json`
+`runs/<id>/03-script/script.md` · `runs/<id>/03-script/claims.json` · `runs/<id>/01-search/facts.json`
 `platforms/<platform>.md` (has the platform's own checker)
 
 ## DO

@@ -1,26 +1,42 @@
 #!/usr/bin/env bash
 # lint.sh — does the folder structure still hold together?
-# usage: hooks/lint.sh      exits 1 on any missing guide, heading, example or broken NEXT
+# usage: hooks/lint.sh      exits 1 on a missing guide, heading, example, broken NEXT or a
+#                           stage path that is not written from the run folder
 cd "$(dirname "$0")/.." || exit 4
 fail=0
-for d in 0*/; do
-  s=${d%/}; g="$s/GUIDE.md"
-  [ -f "$g" ] || { echo "missing $g"; fail=1; continue; }
+
+GUIDES=$(ls */GUIDE.md on-demand/*/GUIDE.md 2>/dev/null)
+for g in $GUIDES; do
   for h in "## READS" "## DO" "## WRITES" "## DONE WHEN" "## NEXT"; do
     grep -q "^$h" "$g" || { echo "$g: missing $h"; fail=1; }
   done
+  # NEXT must name a guide that exists (or say none / back to a stage)
   nx=$(grep -A1 "^## NEXT" "$g" | grep -oE '[0-9]{2}-[a-z-]+/GUIDE\.md' | head -1)
   if [ -n "$nx" ] && [ ! -f "$nx" ]; then echo "$g: NEXT points at missing $nx"; fail=1; fi
+  # no ../ paths anywhere
   grep -q '\.\./' "$g" && { echo "$g: uses ../ instead of repo-root paths"; fail=1; }
+  # a stage path inside READS must be written from the run folder
+  for p in $(sed -n '/^## READS/,/^## DO/p' "$g" \
+             | grep -oE '(runs/<id>/)?[0-9]{2}-[a-z-]+/[A-Za-z0-9_.<>-]+' \
+             | grep -vE '^(runs/<id>/)?[0-9]{2}-[a-z-]+/GUIDE\.md$' \
+             | grep -v '^runs/' | sort -u); do
+    echo "$g: READS names $p without the runs/<id>/ prefix"; fail=1
+  done
 done
-grep -q "hooks/guard.sh" AGENT.md || { echo "AGENT.md never tells the agent to run the gate"; fail=1; }
-for h in $(grep -ohE "hooks/[a-z]+\.(sh|py)" */GUIDE.md AGENT.md | sort -u); do
+
+# the guides a stage sends the agent into must exist
+for h in $(grep -ohE 'hooks/[a-z]+\.(sh|py)' */GUIDE.md on-demand/*/GUIDE.md AGENT.md | sort -u); do
   [ -f "$h" ] || { echo "a guide names $h, which does not exist"; fail=1; }
 done
+
+# every shipped example must be valid JSON
 for x in */*.example.json; do
   [ -e "$x" ] || continue
   python3 -c "import json,sys; json.load(open(sys.argv[1]))" "$x" 2>/dev/null || { echo "$x is not valid JSON"; fail=1; }
 done
+
+grep -q "hooks/guard.sh" AGENT.md || { echo "AGENT.md never tells the agent to run the gate"; fail=1; }
 [ -f 04-text-check/verdict.json ] && { echo "a passed verdict is shipped; the door starts open"; fail=1; }
+
 echo "RESULT: lint fail=$fail"
 exit $((fail > 0))

@@ -7,20 +7,22 @@
 ## DO
 1. Caption first: the line that survives the fold, then body, then the ask, three hashtags on a
    second line. `runs/<id>/09-deliver/caption.md`.
-2. Message second, because it goes into the pack: page link, the site link where relevant, and
-   copy-paste text ready to send. `runs/<id>/09-deliver/message.md`.
+2. The message is written **after** the page exists, because it must carry the URL — step 6.
 3. Build the page **with the media inside it** — the publisher walks only the folder it is given:
    `mkdir -p runs/<id>/09-deliver/page`
    copy `main.mp4` (video) or the frame set (stills) into `page/`; for `x_post`/`x_thread` the page
    holds the caption as a card plus `index.html`. Then write
    `page/index.html` with a direct download button for each file.
-4. Pack inside the published folder, after everything it must contain exists:
-   `(cd runs/<id>/09-deliver && zip -qr page/pack.zip page caption.md message.md)`
+4. Pack inside the published folder. `message.md` cannot be in it: the message carries the URL that
+   publishing creates, so it is written after the pack:
+   `(cd runs/<id>/09-deliver && zip -qr page/pack.zip page caption.md)`
 5. Publish and keep the URL:
    `node /data/home/your-setup/scripts/deploy/here-now.mjs runs/<id>/09-deliver/page --name "<title>" | tee runs/<id>/09-deliver/page-url.txt`
 6. Verify all three with `curl -sI` — page, `page/main.mp4`, `page/pack.zip` — and note the 24 h
    expiry. A new visible revision gets a new folder and a new link, never an overwritten page.
-7. Hand over the message unchanged, with the link in it.
+7. Write the message with that URL in it (`runs/<id>/09-deliver/message.md`, from the template below),
+   then hand it over unchanged.
+   `page: <url>` · one line of what it is · `video: <url>/main.mp4`
 
 ## WRITES
 `runs/<id>/09-deliver/caption.md` · `message.md` · `page/index.html` · `page/main.mp4` ·
