@@ -26,12 +26,23 @@
    read the frames once more and regenerate only what it flags.
 
 ## WRITES
-`runs/<id>/06-pictures/prompts.md` · `runs/<id>/06-pictures/scene_NN.jpg` · `shots-check.md`
+`runs/<id>/06-pictures/prompts.md` · `runs/<id>/06-pictures/scene_NN.jpg` ·
+`runs/<id>/06-pictures/shots-check.md`, in this exact shape:
+
+    scene_01 — shows "the spoken line it covers"
+    scene_02 — shows "…"
+    FLAGGED: scene_02 shows a different room than the line describes
+    RESULT: pass
+
+A `FLAGGED:` line means the picture must be regenerated; remove the line when it is fixed. The
+file ends with `RESULT: pass` only when no `FLAGGED:` line remains. Any `FLAGGED:` or `FAILED:`
+line left in the file blocks the stage.
 
 ## DONE WHEN
 - [ ] prompt count equals scene count, no extras
 - [ ] every picture matches its line, per `shots-check.md`
 - [ ] no picture carries text or a logo
+- [ ] `shots-check.md` ends with `RESULT: pass` and has no `FLAGGED:` line left
 - [ ] the route used (A Flow / B Cloudflare) is written in the receipt, with the reason if B
 
 ## NEXT

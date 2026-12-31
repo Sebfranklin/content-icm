@@ -180,7 +180,7 @@ lines=[l for l in text.splitlines() if re.match(r"^\s*\d+[.)]\s+\S", l)]
 sys.exit(0 if len(lines)>=want else 1)
 PY
       grep -qE "^RESULT: *pass$" "$run/06-pictures/shots-check.md" || return 1
-      grep -qiE "\b(not|no |broken|mismatch|flagged|fail)" "$run/06-pictures/shots-check.md" && return 1
+      ! grep -qiE "^(FLAGGED|FAILED)\b" "$run/06-pictures/shots-check.md" || return 1
       for n_p in $(seq 1 "$total_p"); do
         [ -s "$run/06-pictures/scene_$(printf '%02d' "$n_p").jpg" ] \
           || [ -s "$run/06-pictures/scene_$(printf '%02d' "$n_p").png" ] || return 1
@@ -254,6 +254,7 @@ if not isinstance(m,dict) or not m: sys.exit(1)
 pics={n for n in os.listdir(base) if re.fullmatch(r"scene_\d{2}\.jpg", n)}
 if set(m)!=pics: sys.exit(1)                                  # every picture, no extras
 if len(pics)!=len(json.load(open(sys.argv[3]))): sys.exit(1)  # one picture per scene
+if len(set(m.values()))!=len(pics): sys.exit(1)                # and no picture used twice
 for name,sha in m.items():
     p=os.path.join(base,name)
     if hashlib.sha256(open(p,"rb").read()).hexdigest()!=sha: sys.exit(1)
@@ -264,17 +265,39 @@ PY
       chk_ratio=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1])).get("ratio",""))' "$run/08-check/checks.json" 2>/dev/null)
       [ -z "$film_ratio" ] || [ "$chk_ratio" = "$film_ratio" ] || return 1
       if needs_video "$fmt"; then
-        python3 - "$run/08-check/checks.json" "$(duration_of "$run/07-assemble/out/main.mp4")" \
-                 "$(sha256sum "$run/07-assemble/out/main.mp4" | cut -d' ' -f1)" <<'PY' || return 1
-import json,sys
-d=json.load(open(sys.argv[1])); real=float(sys.argv[2] or 0); sha=sys.argv[3]
-claimed=float(d.get("duration_s",0))
-if not (0 < claimed and abs(claimed-real) <= 1.0 and d.get("film_sha256")==sha): sys.exit(1)
-ts=sorted(float(x) for x in (d.get("frame_times") or []))
-if len(ts)<3 or real<=0: sys.exit(1)
-if not (0 <= ts[0] < 0.34*real): sys.exit(1)         # start
-if not (0.34*real <= ts[1] <= 0.66*real): sys.exit(1) # middle
-if not (0.66*real < ts[-1] <= real): sys.exit(1)      # end
+        python3 - "$run/08-check/checks.json" "$run/07-assemble/out/main.mp4" "$run/08-check/frames" <<'PY' || return 1
+import json, os, subprocess, sys
+d = json.load(open(sys.argv[1])); film = sys.argv[2]; fdir = sys.argv[3]
+frames = d.get("frames_pulled") or []; times = d.get("frame_times") or []
+
+def grid(path):
+    return list(subprocess.run(["ffmpeg","-v","error","-i",path,"-vf","scale=8:8","-f","rawvideo",
+                                "-pix_fmt","rgb24","-"], capture_output=True).stdout)
+
+def duration(path):
+    out = subprocess.run(["ffprobe","-v","error","-show_entries","format=duration",
+                          "-of","default=nk=1:nw=1",path], capture_output=True, text=True).stdout
+    return float(out.strip() or 0)
+
+real = duration(film)
+if real <= 0: sys.exit(1)
+claimed = float(d.get("duration_s", 0))
+if not (0 < claimed and abs(claimed-real) <= 1.0): sys.exit(1)
+sha = subprocess.run(["sha256sum", film], capture_output=True, text=True).stdout.split()[0]
+if d.get("film_sha256") != sha: sys.exit(1)
+ts = sorted(float(x) for x in times)
+if len(ts) < 3: sys.exit(1)
+if not (0 <= ts[0] < 0.34*real): sys.exit(1)
+if not (0.34*real <= ts[1] <= 0.66*real): sys.exit(1)
+if not (0.66*real < ts[-1] <= real): sys.exit(1)
+for name, at in zip(frames, times):
+    want = grid(os.path.join(fdir, name))
+    got = list(subprocess.run(["ffmpeg","-v","error","-ss",str(at),"-i",film,"-frames:v","1",
+                               "-vf","scale=8:8","-f","rawvideo","-pix_fmt","rgb24","-"],
+                              capture_output=True).stdout)
+    if not want or len(want) != len(got): sys.exit(1)
+    mse = sum((a-b)**2 for a, b in zip(want, got)) / len(want)
+    if mse > 900: sys.exit(1)
 sys.exit(0)
 PY
       fi ;;
