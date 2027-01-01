@@ -38,3 +38,17 @@ Real query strings only. If a phrase here was invented rather than searched, del
 | 2026-12-31 | income and emotional well-being a conflict resolved Mellers | europepmc | yes — Killingsworth 2023 |
 | 2026-12-31 | hedonic adaptation major life events meta-analysis 65,911 | europepmc | yes — Luhmann 2012 |
 | 2026-12-31 | 20261231-103351-the-printing-press-changed-the-church-in-0f5636 | "printing press reformation 1500 copies printed", "Gutenberg Bible 1455 copies", "Ninety-five Theses printed 1517", "Malleus Maleficarum editions printing press", "ChatGPT 100 million users two months", "Pew ChatGPT 34% adults 2025", "NBER generative AI at work productivity 14%" |
+- 2026-12-31: eea.europa.eu/en/topics/in-depth/noise (transport noise deaths) · pubmed 24292324 (silence and new neurons) · bible-api 1 Kings 19:12 · en.wikipedia Health_effects_from_noise
+| 2027-01-01 | new year goals planning christian | monid sft /free/tiktok/search | yes |
+| 2027-01-01 | stop overthinking take action | monid sft /free/tiktok/search | yes |
+| 2027-01-01 | new year goals planning | monid sft /free/x/search | weak |
+| 2027-01-01 | implementation intentions meta-analysis Gollwitzer Sheeran goal attainment | Exa | yes |
+| 2027-01-01 | "if you fail to plan you are planning to fail" origin attribution Quote Investigator | Exa | yes |
+| 2027-01-01 | written business plan performance meta-analysis startup survival percentage study | Exa | yes |
+| 2027-01-01 | startup post-mortem top reason no market need percentage CB Insights | Exa | yes |
+| 2027-01-01 | procrastination prevalence adults percentage meta-analysis study | Exa | yes |
+| 2027-01-01 | Gallup CEOs delegate leadership growth statistic study | Exa | yes |
+| 2027-01-01 | Ferrari 20% chronic procrastinators adults says psychologist | Exa | yes |
+| 2027-01-01 | Denzel Washington behind closed doors I make it through Christ interview quote | Exa | yes |
+| 2027-01-01 | Michael Jordan missed shots quote failure perseverance 9000 shots | Exa | yes |
+| 2027-01-01 | Richard Branson delegation quote the art of delegation book interview | Exa | no |
