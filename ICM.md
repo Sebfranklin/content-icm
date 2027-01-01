@@ -684,5 +684,7 @@ plainness and length and stopped at 04 while two child models were compared on t
 - **The overlay pass is switched off by default** since 2026-12-31 (`--no-overlays`), so the
   `overlay` block in `scenes.json`, the P-55 rule about one card in three, and the emotion/size/colour
   vocabulary are all currently unused in a render. The data is collected, the film does not show it.
-- **`bench/baselines.json` are priors, not measurements.** They came from one smoke run and the old
-  pipeline; `bench.py report` has never had five runs to replace them.
+- **`bench/baselines.json` priors are beaten by reality.** The 2027-01-01 report over 12 runs and 4
+  delivered videos shows every stage inside budget (slowest median 06-pictures at 3.4 min against
+  25), first-pass 1.0 everywhere, gate blocks 0.0, and 15.6 agent-minutes per video-minute against
+  the 45 limit. The priors in the file can be replaced with these medians now.
