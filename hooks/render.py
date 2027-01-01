@@ -4,7 +4,7 @@
 usage: python3 hooks/render.py runs/<id> [--music runs/<id>/05-voice/audio/music/bed.mp3]
 reads : 00-brief/brief.json, 03-script/scenes.json, 06-pictures/scene_NN.jpg,
         05-voice/audio/vo-final.mp3, 05-voice/audio/stt-words.json, optional music/SFX
-writes: 07-assemble/out/main.mp4, main-240p.mp4, captions.ass, LICENCE.txt
+writes: 07-assemble/out/main.mp4, captions.ass, LICENCE.txt  (--hevc default ship; --p720 delivery; no 240p copy)
 exit  : 0 done · 2 missing input · 4 ffmpeg failed
 
 A still that sits motionless reads as a dead slide, and a hard cut between two
