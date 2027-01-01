@@ -49,6 +49,19 @@ COLORS = {"white": "&H00FFFFFF", "warm": "&H003CD2FF", "cold": "&H00FFD2A0",
 SIZES = {"small": 0.035, "medium": 0.055, "large": 0.075, "hero": 0.098}
 PLACE = {"left third": "7", "right third": "9", "lower band": "2", "top band": "8"}
 
+def _anchor(place, W, H):
+    r"""safe-zone anchor: \an alone pins text to the frame edge (libass drops the
+    style margins once \an is present), so every non-default place gets an
+    explicit \pos inset instead (B-48: overlays never touch the screen edge)"""
+    mx, my = int(W * 0.06), int(H * 0.08)
+    if place == "left third":
+        return "7", mx, my
+    if place == "right third":
+        return "9", W - mx, my
+    if place == "top band":
+        return "8", W // 2, my
+    return "2", W // 2, int(H * 0.82)      # lower band: above the caption line
+
 
 def overlay_events(scenes, holds, W, H):
     """one Dialogue per overlay, timed to its own cut inside the scene"""
@@ -62,13 +75,16 @@ def overlay_events(scenes, holds, W, H):
             end = t0 + hold - cut_len * 0.1
             size = int(H * SIZES.get(ov.get("size", "medium"), 0.055))
             col = COLORS.get(ov.get("color", "white"), COLORS["white"])
-            al = PLACE.get(ov.get("place", "lower band"), "2")
+            place = ov.get("place", "lower band")
+            al, px, py = _anchor(place, W, H)
+            pos = f"{{\\an{al}\\pos({px},{py})}}"
             anim = {"pop": "{\\fad(120,0)\\fscx80\\fscy80\\t(0,160,\\fscx100\\fscy100)}",
-                    "slide-in": "{\\fad(80,0)\\move(" + f"{int(W*0.08)},{int(H*0.5)},{int(W*0.07)},{int(H*0.5)}" + ")}",
+                    "slide-in": "{\\fad(80,0)\\move(" + f"{px},{py},{px + 12 if place == 'right third' else px - 12},{py}" + ")}",
                     "word-by-word": "{\\fad(60,0)}",
                     "typewriter": "{\\fad(30,0)}"}.get(ov.get("anim", "pop"), "{\\fad(120,0)}")
             txt = str(ov["text"]).replace("\n", " ")
-            ev.append(f"Dialogue: 1,{ts(start)},{ts(end)},Overlay,,0,0,0,,{anim}\\an{al}\\fs{size}\\c{col}{txt}")
+            # all override tags inside ONE brace block (B-47): tags outside {} burn as literal text
+            ev.append(f"Dialogue: 1,{ts(start)},{ts(end)},Overlay,,0,0,0,,{anim}{pos}{{\\fs{size}\\c{col}}}{txt}")
         t0 += hold
     return ev
 
@@ -85,7 +101,7 @@ def captions(words, out, W, H, extra=()):
 ScriptType: v4.00+
 PlayResX: {W}
 PlayResY: {H}
-WrapStyle: 2
+WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
@@ -110,6 +126,7 @@ def main() -> int:
         print("usage: render.py runs/<id> [--music file]", file=sys.stderr); return 2
     R = sys.argv[1].rstrip("/")
     music = sys.argv[sys.argv.index("--music") + 1] if "--music" in sys.argv else None
+    hevc = "--hevc" in sys.argv               # ships under 25 MB (workflow rule 07-assemble)
 
     brief = jload(f"{R}/00-brief/brief.json", {}) or {}
     scenes = jload(f"{R}/03-script/scenes.json")
@@ -151,7 +168,7 @@ def main() -> int:
             vf = (f"scale={int(W*1.35)}:{int(H*1.35)}:force_original_aspect_ratio=increase,"
                   f"crop={int(W*1.35)}:{int(H*1.35)},zoompan=z='{z}':d=1:x='iw/2-(iw/zoom/2)':"
                   f"y='ih/2-(ih/zoom/2)':s={W}x{H}:fps=25,setsar=1")
-            sh("ffmpeg", "-y", "-threads", "2", "-loop", "1", "-t", f"{cut_len:.3f}", "-i", src,
+            sh("ffmpeg", "-y", "-threads", "2", "-loop", "1", "-t", f"{cut_len + (gap if clips else 0):.3f}", "-i", src,
                "-vf", vf, "-c:v", "libx264", "-preset", "ultrafast", "-crf", "21",
                "-pix_fmt", "yuv420p", clip)
             clips.append(clip)
@@ -163,16 +180,20 @@ def main() -> int:
         argv += ["-i", c]
     filt, prev, acc = [], "[0:v]", clip_holds[0]
     for i in range(1, len(clips)):
+        # xfade eats `gap` seconds of the incoming clip: pad every clip after the first
+        # by +gap (above) and advance the timeline by the FULL hold (B-43), so the
+        # finished film lasts sum(holds) and every cut lands on its voice timestamp.
         off = acc - gap
         filt.append(f"{prev}[{i}:v]xfade=transition=fade:duration={gap}:offset={off:.3f}[v{i}]")
         prev = f"[v{i}]"
-        acc += clip_holds[i] - gap
+        acc += clip_holds[i]
     ass = f"{out}/captions.ass"
     captions(words, ass, W, H, overlay_events(scenes, holds, W, H))
     filt.append(f"{prev}ass={os.path.abspath(ass)}[vout]")
     silent = f"{out}/silent.mp4"
     sh(*argv, "-filter_complex", ";".join(filt), "-map", "[vout]",
-       "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", "-crf", "22",
+       "-c:v", "libx265" if hevc else "libx264", "-tag:v", "hvc1" if hevc else "avc1",
+       "-preset", "veryfast", "-threads", "2", "-crf", "28" if hevc else "22",
        "-pix_fmt", "yuv420p", silent)
 
     # sound: voice, optional licensed bed, optional SFX cues
@@ -207,9 +228,7 @@ def main() -> int:
     sh("ffmpeg", "-y", "-i", silent, "-i", pre, "-map", "0:v", "-map", "1:a",
        "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest",
        "-movflags", "+faststart", main)
-    sh("ffmpeg", "-y", "-threads", "2", "-i", main, "-vf", "scale=-2:240",
-       "-c:v", "libx264", "-preset", "ultrafast", "-crf", "30", "-c:a", "aac", "-b:a", "64k",
-       f"{out}/main-240p.mp4")
+    # no 240p copy: Franklin does not use it (his call, 2027-01-01)
 
     open(f"{out}/LICENCE.txt", "w").write("\n".join(licence) + "\n" if licence else
                                           "voice only — no licensed bed or SFX in this run\n")
