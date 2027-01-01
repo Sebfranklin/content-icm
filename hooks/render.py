@@ -64,8 +64,10 @@ def _anchor(place, W, H):
 
 
 def overlay_events(scenes, holds, W, H):
-    """one Dialogue per overlay, timed to its own cut inside the scene"""
-    ev, t0 = [], 0.0
+    """one Dialogue per overlay, timed to its own cut inside the scene.
+    Also returns the busy intervals: two texts must never show at once (B-49),
+    so the caption layer drops any chunk that overlaps an overlay."""
+    ev, busy, t0 = [], [], 0.0
     for s, hold in zip(scenes, holds):
         ov = s.get("overlay")
         cuts = s.get("cuts") or [{"framing": "wide", "hold": hold}]
@@ -85,18 +87,30 @@ def overlay_events(scenes, holds, W, H):
             txt = str(ov["text"]).replace("\n", " ")
             # all override tags inside ONE brace block (B-47): tags outside {} burn as literal text
             ev.append(f"Dialogue: 1,{ts(start)},{ts(end)},Overlay,,0,0,0,,{anim}{pos}{{\\fs{size}\\c{col}}}{txt}")
+            busy.append((start, end))
         t0 += hold
-    return ev
+    return ev, busy
 
 
-def captions(words, out, W, H, extra=()):
-    chunks, cur = [], []
+def captions(words, out, W, H, extra=(), busy=()):
+    chunks, cur, dropped = [], [], 0
     for w in words:
         cur.append(w)
         if len(cur) >= 5 or w["word"][-1] in ".!?" or (w["end"] - cur[0]["start"]) > 2.4:
             chunks.append(cur); cur = []
     if cur:
         chunks.append(cur)
+    # B-49: one text at a time — a caption chunk under an overlay is skipped,
+    # not stacked top-and-bottom; the spoken words stay in the voice anyway
+    def overlapped(a, b):
+        return any(a < e and s < b for s, e in busy)
+    kept = []
+    for ch in chunks:
+        if overlapped(ch[0]["start"], ch[-1]["end"]):
+            dropped += 1
+            continue
+        kept.append(ch)
+    chunks = kept
     body = [f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {W}
@@ -119,6 +133,7 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         body.append(f"Dialogue: 0,{ts(start)},{ts(end)},Cap,,0,0,0,,{line.strip()}")
     body.extend(extra)
     open(out, "w", encoding="utf-8").write("\n".join(body) + "\n")
+    return dropped
 
 
 def main() -> int:
@@ -127,6 +142,7 @@ def main() -> int:
     R = sys.argv[1].rstrip("/")
     music = sys.argv[sys.argv.index("--music") + 1] if "--music" in sys.argv else None
     hevc = "--hevc" in sys.argv               # ships under 25 MB (workflow rule 07-assemble)
+    p720 = "--p720" in sys.argv               # Franklin: deliver this film at 720p, not 1080p
 
     brief = jload(f"{R}/00-brief/brief.json", {}) or {}
     scenes = jload(f"{R}/03-script/scenes.json")
@@ -136,6 +152,9 @@ def main() -> int:
         print("RESULT: need scenes.json, stt-words.json and vo-final.mp3 first", file=sys.stderr); return 2
 
     W, H = RATIO.get(brief.get("ratio", "9:16"), RATIO["9:16"])
+    if p720:
+        W, H = (W * 720 // H, 720) if H > W else (720, H * 720 // W)
+        W, H = W - W % 2, H - H % 2            # libx264 refuses odd dimensions
     out = f"{R}/07-assemble/out"
     os.makedirs(out, exist_ok=True)
     gap = 0.45                                   # crossfade length
@@ -188,7 +207,8 @@ def main() -> int:
         prev = f"[v{i}]"
         acc += clip_holds[i]
     ass = f"{out}/captions.ass"
-    captions(words, ass, W, H, overlay_events(scenes, holds, W, H))
+    ov_ev, busy = overlay_events(scenes, holds, W, H)
+    dropped = captions(words, ass, W, H, ov_ev, busy)
     filt.append(f"{prev}ass={os.path.abspath(ass)}[vout]")
     silent = f"{out}/silent.mp4"
     sh(*argv, "-filter_complex", ";".join(filt), "-map", "[vout]",
@@ -235,7 +255,8 @@ def main() -> int:
     for c in clips:
         os.remove(c)
     print("RESULT:", main, round(os.path.getsize(main) / 1e6, 1), "MB", round(dur_of(main), 1), "s",
-          f"{len(clips)} cuts from {len(scenes)} images, {gap}s crossfades, sound:",
+          f"{len(clips)} cuts from {len(scenes)} images, {gap}s crossfades, "
+          f"{dropped} captions skipped under overlays, sound:",
           "voice" + (" + bed" if music else "") + (f" + {len(cues)} sfx" if cues else ""))
     return 0
 
