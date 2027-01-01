@@ -486,6 +486,8 @@ ratio: 9:16 · world: one sentence pinned for the whole deck · style: named, no
    `python3 hooks/render.py runs/<id> --music runs/<id>/05-voice/audio/music/bed.mp3 --hevc`
    add `--p720` when Franklin wants the delivery copy at 720p (his default ask for sends:
    HEVC, hvc1-tagged; measured 43 s and 8.4 MB on the five-reasons film).
+   **Review before delivery (Franklin, 2027-01-01):** the first Telegram send of a film is a
+   `--p360` review copy; only after he agrees does the full 1080p (or 720p) master go out.
    `--hevc` is always on for shipped films: HEVC (hvc1) CRF 28, under 25 MB. Measured
    2027-01-01: a 60-scene 9:16 film renders in 1 m 37 s–1 m 42 s — the sub-2-minute render
    path. No 240p copy is written (Franklin does not use it, 2027-01-01).

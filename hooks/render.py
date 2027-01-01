@@ -138,11 +138,12 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print("usage: render.py runs/<id> [--music file]", file=sys.stderr); return 2
+        print("usage: render.py runs/<id> [--music file] [--hevc] [--p720] [--p360]", file=sys.stderr); return 2
     R = sys.argv[1].rstrip("/")
     music = sys.argv[sys.argv.index("--music") + 1] if "--music" in sys.argv else None
     hevc = "--hevc" in sys.argv               # ships under 25 MB (workflow rule 07-assemble)
     p720 = "--p720" in sys.argv               # Franklin: deliver this film at 720p, not 1080p
+    p360 = "--p360" in sys.argv               # Telegram review preview; full 1080p only after he agrees
 
     brief = jload(f"{R}/00-brief/brief.json", {}) or {}
     scenes = jload(f"{R}/03-script/scenes.json")
@@ -152,8 +153,9 @@ def main() -> int:
         print("RESULT: need scenes.json, stt-words.json and vo-final.mp3 first", file=sys.stderr); return 2
 
     W, H = RATIO.get(brief.get("ratio", "9:16"), RATIO["9:16"])
-    if p720:
-        W, H = (W * 720 // H, 720) if H > W else (720, H * 720 // W)
+    if p720 or p360:
+        h = 720 if p720 else 360
+        W, H = (W * h // H, h) if H > W else (h, H * h // W)
         W, H = W - W % 2, H - H % 2            # libx264 refuses odd dimensions
     out = f"{R}/07-assemble/out"
     os.makedirs(out, exist_ok=True)
