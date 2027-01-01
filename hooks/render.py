@@ -4,7 +4,7 @@
 usage: python3 hooks/render.py runs/<id> [--music runs/<id>/05-voice/audio/music/bed.mp3]
 reads : 00-brief/brief.json, 03-script/scenes.json, 06-pictures/scene_NN.jpg,
         05-voice/audio/vo-final.mp3, 05-voice/audio/stt-words.json, optional music/SFX
-writes: 07-assemble/out/main.mp4, main-240p.mp4, captions.ass, LICENCE.txt
+writes: 07-assemble/out/main.mp4, captions.ass, LICENCE.txt  (--hevc default ship; --p720 / --p360 delivery sizes; no 240p copy)
 exit  : 0 done · 2 missing input · 4 ffmpeg failed
 
 A still that sits motionless reads as a dead slide, and a hard cut between two
@@ -77,7 +77,7 @@ def overlay_events(scenes, holds, W, H):
     """
     MIN_HOLD = 2.4
     rows = []                                    # (start, requested end, alignment, x, y, size, colour, anim, text)
-    ev, t0, = [], 0.0
+    ev, busy, t0, = [], [], 0.0
     for s, hold in zip(scenes, holds):
         ov = s.get("overlay")
         cuts = s.get("cuts") or [{"framing": "wide", "hold": hold}]
@@ -110,17 +110,29 @@ def overlay_events(scenes, holds, W, H):
             end = min(end, rows[i + 1][0] - 0.15)
         end = min(end, film_end - 0.05)
         ev.append(f"Dialogue: 1,{ts(start)},{ts(end)},Overlay,,0,0,0,,{{{anim}\\an{al}{place}\\fs{size}\\c{col}&}}{txt}")
-    return ev
+        busy.append((start, end))              # B-52: caption chunks under a card are skipped
+    return ev, busy
 
 
-def captions(words, out, W, H, extra=()):
-    chunks, cur = [], []
+def captions(words, out, W, H, extra=(), busy=()):
+    chunks, cur, dropped = [], [], 0
     for w in words:
         cur.append(w)
         if len(cur) >= 5 or w["word"][-1] in ".!?" or (w["end"] - cur[0]["start"]) > 2.4:
             chunks.append(cur); cur = []
     if cur:
         chunks.append(cur)
+    # B-52: one text at a time — a caption chunk under an overlay is skipped,
+    # not stacked top-and-bottom; the spoken words stay in the voice anyway
+    def _overlapped(a, b):
+        return any(a < e and s < b for s, e in busy)
+    kept = []
+    for ch in chunks:
+        if _overlapped(ch[0]["start"], ch[-1]["end"]):
+            dropped += 1
+            continue
+        kept.append(ch)
+    chunks = kept
     # fit each caption chunk: shrink the style font per line if the chunk is wide
     fit = [fit_size("".join(w["word"] + " " for w in ch).strip(), int(H * 0.048), W) for ch in chunks]
     body = [f"""[Script Info]
@@ -145,15 +157,19 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
         body.append(f"Dialogue: 0,{ts(start)},{ts(end)},Cap,,0,0,0,,{{\\fs{fit[i]}}}{line.strip()}")   # tag inside braces or it prints literally
     body.extend(extra)
     open(out, "w", encoding="utf-8").write("\n".join(body) + "\n")
+    return dropped
 
 
 def main() -> int:
     if len(sys.argv) < 2:
-        print("usage: render.py runs/<id> [--music file]", file=sys.stderr); return 2
+        print("usage: render.py runs/<id> [--music file] [--hevc] [--p720] [--p360]", file=sys.stderr); return 2
     R = sys.argv[1].rstrip("/")
     music = sys.argv[sys.argv.index("--music") + 1] if "--music" in sys.argv else None
     no_captions = "--no-captions" in sys.argv   # key-phrase cards only, no captions
     no_overlays = "--no-overlays" in sys.argv   # captions only — Franklin 2026-12-31: the cards are not good enough yet, keep the bottom captions
+    hevc = "--hevc" in sys.argv               # ships under 25 MB (workflow rule 07-assemble)
+    p720 = "--p720" in sys.argv               # Franklin: deliver this film at 720p, not 1080p
+    p360 = "--p360" in sys.argv               # Telegram review preview; full 1080p only after he agrees
 
     brief = jload(f"{R}/00-brief/brief.json", {}) or {}
     scenes = jload(f"{R}/03-script/scenes.json")
@@ -163,6 +179,10 @@ def main() -> int:
         print("RESULT: need scenes.json, stt-words.json and vo-final.mp3 first", file=sys.stderr); return 2
 
     W, H = RATIO.get(brief.get("ratio", "9:16"), RATIO["9:16"])
+    if p720 or p360:
+        h = 720 if p720 else 360
+        W, H = (W * h // H, h) if H > W else (h, H * h // W)
+        W, H = W - W % 2, H - H % 2            # libx264/libx265 refuse odd dimensions
     out = f"{R}/07-assemble/out"
     os.makedirs(out, exist_ok=True)
     gap = 0.45                                   # crossfade length
@@ -214,12 +234,13 @@ def main() -> int:
     ass = f"{out}/captions.ass"
     # captions burn by default again: plain words (no karaoke), charcoal on bone-white — visible in 9:16.
     # --no-captions keeps only the key-phrase cards; --no-overlays keeps only the captions (current default per Franklin).
-    extras = () if no_overlays else overlay_events(scenes, holds, W, H)
-    captions([] if no_captions else words, ass, W, H, extras)
+    extras, busy = ((), ()) if no_overlays else overlay_events(scenes, holds, W, H)
+    dropped = captions([] if no_captions else words, ass, W, H, extras, busy)
     filt.append(f"{prev}ass={os.path.abspath(ass)}[vout]")
     silent = f"{out}/silent.mp4"
     sh(*argv, "-filter_complex", ";".join(filt), "-map", "[vout]",
-       "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", "-crf", "22",
+       "-c:v", "libx265" if hevc else "libx264", "-tag:v", "hvc1" if hevc else "avc1",
+       "-preset", "veryfast", "-threads", "2", "-crf", "28" if hevc else "22",
        "-pix_fmt", "yuv420p", silent)
 
     # sound: voice, optional licensed bed, optional SFX cues
@@ -254,16 +275,15 @@ def main() -> int:
     sh("ffmpeg", "-y", "-i", silent, "-i", pre, "-map", "0:v", "-map", "1:a",
        "-c:v", "copy", "-c:a", "aac", "-b:a", "160k", "-shortest",
        "-movflags", "+faststart", main)
-    sh("ffmpeg", "-y", "-threads", "2", "-i", main, "-vf", "scale=-2:240",
-       "-c:v", "libx264", "-preset", "ultrafast", "-crf", "30", "-c:a", "aac", "-b:a", "64k",
-       f"{out}/main-240p.mp4")
+    # no 240p copy: Franklin does not use it (his call, 2027-01-01)
 
     open(f"{out}/LICENCE.txt", "w").write("\n".join(licence) + "\n" if licence else
                                           "voice only — no licensed bed or SFX in this run\n")
     for c in clips:
         os.remove(c)
     print("RESULT:", main, round(os.path.getsize(main) / 1e6, 1), "MB", round(dur_of(main), 1), "s",
-          f"{len(clips)} cuts from {len(scenes)} images, {gap}s crossfades, sound:",
+          f"{len(clips)} cuts from {len(scenes)} images, {gap}s crossfades, "
+          f"{dropped} captions skipped under overlays, sound:",
           "voice" + (" + bed" if music else "") + (f" + {len(cues)} sfx" if cues else ""))
     return 0
 
