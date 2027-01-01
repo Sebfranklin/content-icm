@@ -484,6 +484,8 @@ ratio: 9:16 · world: one sentence pinned for the whole deck · style: named, no
 2. **Motion and transitions are not optional.** Every scene gets a slow push or pull, cuts are
    0.45 s crossfades, and the voice sits over a licensed bed: no bed means the stage is unfinished.
    `python3 hooks/render.py runs/<id> --music runs/<id>/05-voice/audio/music/bed.mp3 --hevc`
+   add `--p720` when Franklin wants the delivery copy at 720p (his default ask for sends:
+   HEVC, hvc1-tagged; measured 43 s and 8.4 MB on the five-reasons film).
    `--hevc` is always on for shipped films: HEVC (hvc1) CRF 28, under 25 MB. Measured
    2027-01-01: a 60-scene 9:16 film renders in 1 m 37 s–1 m 42 s — the sub-2-minute render
    path. No 240p copy is written (Franklin does not use it, 2027-01-01).
@@ -504,6 +506,10 @@ ratio: 9:16 · world: one sentence pinned for the whole deck · style: named, no
 - [ ] captions are burned from `stt-words.json` (code check: the .ass file has one
   dialogue line per spoken chunk)
 - [ ] the film carries an audio stream, and its ratio matches `brief.json`
+- [ ] ONE text at a time on screen (B-52): no caption chunk overlaps an overlay's interval —
+  the renderer skips those chunks itself and prints the count in the RESULT line
+- [ ] overlays sit inside the safe zone, never on the frame edge (B-51): `\pos` inset from
+  `_anchor()`, smart wrap (WrapStyle 0); probe a frame at an overlay timestamp before delivering
 
 ## NEXT
 `08-check/GUIDE.md`
@@ -1335,7 +1341,7 @@ exit $((fail > 0))
 #!/usr/bin/env python3
 """render.py — scenes, motion, transitions, captions and sound into one film.
 
-usage: python3 hooks/render.py runs/<id> [--music runs/<id>/05-voice/audio/music/bed.mp3]
+usage: python3 hooks/render.py runs/<id> [--music runs/<id>/05-voice/audio/music/bed.mp3] [--hevc] [--p720]
 reads : 00-brief/brief.json, 03-script/scenes.json, 06-pictures/scene_NN.jpg,
         05-voice/audio/vo-final.mp3, 05-voice/audio/stt-words.json, optional music/SFX
 writes: 07-assemble/out/main.mp4, captions.ass, LICENCE.txt  (--hevc: HEVC/hvc1 CRF 28; no 240p copy)
@@ -1386,7 +1392,7 @@ PLACE = {"left third": "7", "right third": "9", "lower band": "2", "top band": "
 def _anchor(place, W, H):
     r"""safe-zone anchor: \an alone pins text to the frame edge (libass drops the
     style margins once \an is present), so every place gets an explicit \pos
-    inset instead (B-48: overlays never touch the screen edge)"""
+    inset instead (B-51: overlays never touch the screen edge)"""
     mx, my = int(W * 0.06), int(H * 0.08)
     if place == "left third":
         return "7", mx, my

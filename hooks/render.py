@@ -52,7 +52,7 @@ PLACE = {"left third": "7", "right third": "9", "lower band": "2", "top band": "
 def _anchor(place, W, H):
     r"""safe-zone anchor: \an alone pins text to the frame edge (libass drops the
     style margins once \an is present), so every non-default place gets an
-    explicit \pos inset instead (B-48: overlays never touch the screen edge)"""
+    explicit \pos inset instead (B-51: overlays never touch the screen edge)"""
     mx, my = int(W * 0.06), int(H * 0.08)
     if place == "left third":
         return "7", mx, my
@@ -100,7 +100,7 @@ def captions(words, out, W, H, extra=(), busy=()):
             chunks.append(cur); cur = []
     if cur:
         chunks.append(cur)
-    # B-49: one text at a time — a caption chunk under an overlay is skipped,
+    # B-52: one text at a time — a caption chunk under an overlay is skipped,
     # not stacked top-and-bottom; the spoken words stay in the voice anyway
     def overlapped(a, b):
         return any(a < e and s < b for s, e in busy)
