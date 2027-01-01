@@ -366,6 +366,12 @@ The spoken words only, no headings, because `05-voice` reads it aloud.
   "measured_with": "ffprobe -show_entries format=duration:stream=width,height,codec_name" }
 ```
 
+### `06-pictures/prompts.example.md`
+
+A header line for the ratio, one sentence pinning the world for the whole deck, the style named rather
+than "cinematic", then one numbered line per scene: what the frame shows, where the caption space sits,
+and "no text, no logos".
+
 ### `RECEIPT.md`
 
 ```
@@ -391,6 +397,41 @@ stage | state | artefact | date
 
 `run.sh` prints the id; every later command takes that id. `bench/baselines.json` holds the stage
 budgets the timings are compared against.
+
+### 7a. What each helper checks, so you know what it cannot catch
+
+- **`run.sh`** makes the id from `date +%Y%m%d-%H%M%S`, a 40-character slug of the idea and the first
+  six characters of its sha256; creates the ten folders; writes a `started` receipt and a brief whose
+  shape is copied but whose **pillar is left blank on purpose** for the agent to pick. It sets ratio and
+  platform from the format (`short_video` 9:16, `carousel`/`single_card` 4:5, `x_post`/`x_thread` 16:9
+  and `x`), and the default `length_target_seconds` (75 for a film, 0 for text formats where words are
+  the target: carousel 120-300, x_post 280 characters, x_thread 6-10 posts). It refuses the same idea
+  within 120 days (exit 3) and a missing idea (exit 2).
+- **`guard.sh needed()`** is the whole gate, one file per stage: `brief.json`, `facts.json`,
+  `hooks.json`, `script.md`, `verdict.json`, `vo-final.mp3`, `scene_01.jpg`, `out/main.mp4`,
+  `checks.json`, `page-url.txt`. Note what that means: it checks **one** file, not the stage's whole
+  DONE WHEN. 05 and 07 only apply to `short_video`; 06 applies to `short_video`, `carousel` and
+  `single_card`.
+- **`lint.sh`** checks the *structure*, not a run: every stage folder has a `GUIDE.md`; every guide has
+  `## READS`, `## DO`, `## WRITES`, `## DONE WHEN`, `## NEXT`; every `NEXT` path exists; no guide uses
+  `../` instead of repo-root paths; every path a guide names is written from the run folder; every
+  `hooks/*.sh|py` a guide names exists; every `*.example.*` a guide names exists. **That is how the two
+  broken references in `06-pictures` should have been caught** — `ref_check.py` is not matched by its
+  patterns because the guide writes it as `scripts/ref_check.py`.
+- **`voice.py`** reads the key from `ASSEMBLYAI_API_KEY` (or the local credentials form), voice default
+  `aai-irwin`, and writes `vo-raw.wav`, `vo-final.wav`, `vo-final.mp3`, `stt-words.json` and
+  `voice.json`; it prints the wpm and the `--speed` to re-run with. It cannot tell you the read sounds
+  wrong, only how fast it is.
+- **`render.py`** reads the brief, the scenes, the pictures, the mp3 and the word timings and writes the
+  film, the 240p copy, `captions.ass` and `LICENCE.txt`. It cannot tell you a picture is wrong; it only
+  puts it on screen.
+
+### 7b. What git keeps, and what it throws away
+
+`.gitignore` holds `__pycache__/`, `*.pyc`, `runs/*` (with `!runs/.gitkeep`) and `public/`. So a run's
+script, scenes, pictures, film and delivery page are **never committed**. What survives in history is
+the method (`GUIDE.md`, `hooks/`, examples) and the memory rows in `library/` and `learning/`. If a run
+must be kept, copy its `script.md`, `scenes.json` and `claims.json` somewhere tracked, by hand.
 
 ---
 
