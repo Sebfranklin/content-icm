@@ -15,8 +15,9 @@
    each carrying the same reference, the same project and the same Style Lock.
 2c. **Model is Nano Banana 2.1**, always (switch in-chat the moment Flow offers it; never Nano
    Banana 3, never MiniMax, never Flux). One project across every batch keeps the shoot consistent.
-   A batch is also split when its brief passes 4,000 characters (`wc -c`), and every batch carries
-   the same reference.
+   **24 images per batch is the only limit**: a 40-60 image film is two or three batches of 24
+   (1-24, 25-48, rest). A batch is never cut smaller for prompt length, and a five-per-batch split or
+   a five-batch plan is wrong.
 3. **Attach his reference every batch**: `assets/personal/stickman-ref.png`, recorded per batch in
    `reference-record.json`, and check it with `scripts/ref_check.py`.
 4. **Prompts are specific to the pixel.** Each one names, in this order: the subject and its
