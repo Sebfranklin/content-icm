@@ -229,6 +229,10 @@ Text-only formats (`single_card`, `carousel`, `x_post`, `x_thread`) skip 05 and 
 - **Done when** every image came from Flow and the project URL is written down, 24 per brief, the
   reference was attached every batch and `scripts/ref_check.py` passes, and no image carries text or
   a logo (judged from the prompts, never by opening a file).
+  **Known fault:** `06-pictures/GUIDE.md` names `scripts/ref_check.py` and there is no `scripts/`
+  folder in the repo, and `flow_browser.sh` belongs to the `google-flow` skill rather than this repo.
+  Both references are broken as written; the reference check is currently done by reading
+  `reference-record.json` by hand.
 - **Skills** `google-flow` (required).
 
 ### 07-assemble — captions, cuts, render
@@ -383,7 +387,7 @@ stage | state | artefact | date
 | `hooks/lint.sh` | is the folder structure still sound: guide, heading, example, `NEXT`, root-relative paths | 0 · 1 |
 | `python3 hooks/bench.py start\|finish\|block\|report` | stage timing, blocks, file counts, video seconds, wpm | 0 |
 | `python3 hooks/voice.py runs/<id> [--speed] [--voice]` | TTS plus word timings plus `voice.json` (two paid calls) | 0 · 2 · 4 |
-| `python3 hooks/render.py runs/<id> [--music …] [--hevc]` | scenes, motion, 0.45 s crossfades, burned captions, music and SFX, loudnorm -16 LUFS | 0 · 2 missing input · 4 ffmpeg failed |
+| `python3 hooks/render.py runs/<id> [--music FILE] [--no-captions] [--no-overlays] [--hevc]` | scenes, motion, 0.45 s crossfades, burned captions, overlay cards, music and SFX, loudnorm -16 LUFS. `--no-captions` keeps only the key-phrase cards; `--no-overlays` keeps only the captions and is **the current default per Franklin (2026-12-31)**: the cards are not good enough yet | 0 · 2 missing input · 4 ffmpeg failed |
 
 `run.sh` prints the id; every later command takes that id. `bench/baselines.json` holds the stage
 budgets the timings are compared against.
@@ -409,6 +413,77 @@ No writing rule is re-invented in this repo. `AGENT.md` and the guides name the 
 
 The skill wrapper `SKILL.md` deliberately holds almost nothing: the instructions are in the repo so a
 fresh agent and a human follow the same path.
+
+---
+
+## 8a. The platform files (`platforms/`)
+
+Every run takes its ratio, length, caption shape and hashtag count from these, never from memory.
+
+| file | account | what it fixes |
+|---|---|---|
+| `personal.md` | Franklin Sebastian | pillars `faith`, `faith_and_tech`, `ai_and_christianity`, `motion_graphics`, `open_source`, `how_to_ai_builder`; first person, plain, no sales, no price; single card, carousel 4:5, short video 9:16, X post or thread; he is the face on talking pieces, stickman when it is drawn |
+| `trixel.md` | TrixelTech | pillars `service_scope_clarity`, `engineer_tip_stat_comparison`, `showcase_or_workday_log`; a studio talking about its own craft; proof beats claims; caption = what changed for the client, then the method, then one ask |
+| `instagram.md` | platform | feed 4:5 (1080x1350), reel 9:16 (1080x1920), carousel 3-10 slides; the hook must survive the ~100-character fold; **three hashtags, on their own line at the end**, never inside the first 100 characters; reels get burned captions, a first frame that stops the scroll and **no title card** |
+| `tiktok.md` | platform | 9:16; hook inside 1.5 s; no title card; burned captions inside safe zones; **three hashtags maximum, second line**; run `tiktok-post-writer`'s checker |
+| `x.md` | platform | under 280 weighted characters (URL counts 23, emoji 2); a thread is 3-15 posts, one claim each; no hashtags unless the topic is a live event; link in the body only when the link is the point |
+
+---
+
+## 8b. The on-demand guides (`on-demand/`)
+
+Never default. Each is opened only when the brief or the owner asks.
+
+- **`real-story/GUIDE.md`** — the human spine. A **named** person who did or lived the thing, with a
+  source you opened; one line of who they are, one of what happened, one of what it cost or changed;
+  placed as the proof beat, never as the introduction. If no name with a source exists, say so and
+  build without it — never a composite. Writes `03-script/story.md` and a row in `library/stories.md`.
+- **`adapt/GUIDE.md`** — one piece, another platform. Same fact set, new shape: X gets a thread or a
+  post rather than a trimmed script, TikTok gets 9:16 and a spoken open, Instagram gets 4:5 stills or a
+  reel cut. Shorten by deleting the setup, never the proof. Writes `on-demand/adapt/<platform>.md` and
+  logs against the original run id.
+- **`music/GUIDE.md`** — a licensed bed chosen per project, saved beside `LICENCE.txt` naming source
+  URL, licence and date; cue times derived from the final word timings; mixed under the voice with
+  `ffmpeg -filter_complex amix`; **levels measured, never judged by ear** (and say so if it was not
+  auditioned). Writes the track, `LICENCE.txt`, `mix-report.json`.
+
+---
+
+## 8c. The memory files (`library/`, `learning/`)
+
+These are the only files that survive a run, because `runs/` is ignored by git.
+
+| file | shape | who writes it, when |
+|---|---|---|
+| `library/topics-log.md` | `\| date \| run id \| topic \| angle \| account \|` | 09-deliver, and `adapt` |
+| `library/hooks-log.md` | `\| date \| run id \| hook line \| account \|` | 02-hooks (the chosen line only) |
+| `library/keywords-log.md` | real query strings, newest first | 01-search |
+| `library/stories.md` | `\| person \| what they did \| source url \| date opened \| used in run \|` | `on-demand/real-story` |
+| `learning/corrections.md` | one row per change he made: run, stage, what I wrote, what he wanted, his words | the moment he edits anything (AGENT.md rule 5) |
+| `learning/rules.md` | a rule that arrived after the **same correction happened twice**, with the two runs as evidence | when the pair exists |
+| `learning/voice.md` | before/after sentence pairs: what I wrote, what he wanted, why | whenever he rewrites a line |
+
+---
+
+## 8d. The benchmark (`bench/`)
+
+`bench/baselines.json` sets a budget in minutes per stage, and the smoke-run priors behind them:
+
+| stage | 00 | 01 | 02 | 03 | 04 | 05 | 06 | 07 | 08 | 09 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| minutes | 4 | 12 | 5 | 12 | 6 | 3 | **25** | 6 | 4 | 6 |
+
+Plus three run-level limits: `first_pass_min` 0.8 (80% of stages must pass first time),
+`gate_blocks_per_run_max` 2, and `agent_minutes_per_video_minute_max` 45 — a 90-second film may not
+cost more than about 68 agent-minutes.
+
+`bench.py report` prints real medians across runs and is meant to replace the priors once five runs
+exist. What is measured: wall-clock minutes per stage, first-pass versus redone, gate blocks, files and
+megabytes each stage leaves, finished video seconds, narration wpm. What is **not** measured: tokens
+and money — those are the harness's numbers, not the repo's, and faking them here is forbidden.
+
+The `public/` folder holds symlinks served by a tunnel for a quick look; a tunnel URL dies with the
+machine and is never a delivery.
 
 ---
 
@@ -562,3 +637,11 @@ plainness and length and stopped at 04 while two child models were compared on t
   (`HANDOFF.md`); they are evidence, not a standard.
 - **`TEST.md` has no results yet.** The fresh-agent test is the only real proof the folders teach the
   work, and it has not been run to a pass.
+- **Two broken references in `06-pictures/GUIDE.md`:** `scripts/ref_check.py` does not exist (there is
+  no `scripts/` folder) and `flow_browser.sh` lives in the `google-flow` skill, not here. A child that
+  follows the guide literally will fail to find either.
+- **The overlay pass is switched off by default** since 2026-12-31 (`--no-overlays`), so the
+  `overlay` block in `scenes.json`, the P-55 rule about one card in three, and the emotion/size/colour
+  vocabulary are all currently unused in a render. The data is collected, the film does not show it.
+- **`bench/baselines.json` are priors, not measurements.** They came from one smoke run and the old
+  pipeline; `bench.py report` has never had five runs to replace them.
