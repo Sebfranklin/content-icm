@@ -397,6 +397,19 @@ the repo ships only `verdict.example.json`, so the door starts shut.
    **3. AssemblyAI (last resort):** `hooks/voice.py`, male `aai-irwin` — when both Gemini routes
      fail (API error, no key, region block, signed-out Studio).
    Word timings still come from STT either way.
+1c. **Helium drafts everything (Franklin, 2027-01-02): `gemini-helium` at thinking level `high`
+   is the main drafting model for ALL content — voiceover text, video JSON, scripts, research
+   briefs — it has the creativity for it. One command does the Gemini voice stage:
+   `python3 hooks/voice_gemini.py runs/<id>` — Helium (high thinking) drafts the per-scene
+   narration + emotion styles into `05-voice/vo-draft.json` (the SINGLE emotion source: render
+   already stretches scene holds to the voice timings, so one file keeps a scene's emotion and
+   its caption timing in agreement), then Achird speaks each scene via the Interactions API
+   (`/v1beta/interactions` — the only REST surface accepting `speech_metadata.style`; generateContent
+   rejects annotations), PCM-concatenated into vo-final, TinyASR timings, same voice.json shape.
+   Per-scene WAVs are cached in `05-voice/audio/scene-NNN.wav` so reruns resume free. Free-tier
+   TTS quota is small — a 60-scene film can exhaust it; rerun after reset, the cache skips done
+   scenes. Verified pieces 2027-01-02: draft ✓ (60 scenes, 381 words), styled TTS ✓, PCM stitch ✓
+   (2.52 s from 3 scenes), timings ✓; full 60-scene run pending quota reset.
 2. Read the printed wpm. Between 170 and 200 is the standing target; the script prints the exact
    `--speed` to re-run with, so use that number rather than guessing.
 3. Only if the voice changed, re-run it. Captions and cuts are rebuilt from the timings, never patched.
