@@ -377,6 +377,16 @@ the repo ships only `verdict.example.json`, so the door starts shut.
      style goes in the per-block **style field**, momentary bursts only as inline tags
      (`<pause>`, `<sigh>`, `<breath>`, `<laugh>`, `<gasp>`); the transcript stays verbatim.
      Multi-speaker dialogue maps speaker → voice in `speech_config.speakers`.
+     **Emotion recipe (full prompting guide researched 2027-01-02; markdown source:
+     `research/2027-01-02-gemini-38-tts-prompting-guide.md`, summary ADDENDUM in
+     `research/2027-01-01-gemini-38-flash-tts-style.md`):** emotion = style field (sustained:
+     "out of breath", "speaking rapidly", pitch/pace shifts) + CAPITALIZED emphasis + pause tags
+     (`<short pause>`/`<long pause>`/ellipses) + vocal-burst tags (34: `<gasp> <laugh> <shout>
+     <sob> <scream> <whispers> <groan> <yawn>` …, human vocalizations only, English tags for any
+     language). Dialogue backchannels/overlap = pipe reactions `|oh hmm|` inside a turn. Stability:
+     no long persona paragraphs in style (drift), no meta-instructions, no age/gender in style —
+     design the persona once via Voice design (`voice_...`). Test with empty style first; short
+     styles only where needed; max 2 speakers per request.
    **2. AI Studio UI (only if the API fails):** aistudio.google.com/generate-speech?model=gemini-3.8-flash-tts
      — speech blocks with per-block style, tested end-to-end 2027-01-01 (emotional piece, episode
      two-hander). Limitation: its picker shows only 30 prebuilt voices, so Achird is not selectable
