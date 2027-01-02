@@ -365,8 +365,10 @@ the repo ships only `verdict.example.json`, so the door starts shut.
    This spends two paid API calls (one TTS, one STT). That cost is **pre-approved for every run**
    by `CONTEXT.md`; do not stop to ask, do record it in `voice.json`.
 1b. **Voice engine order (Franklin, 2027-01-01): Google AI Studio Gemini 3.8 Flash TTS is the
-   default; AssemblyAI is the fallback.** Default voice: male — **Neno** (deep, velvety; alternates
-   Riko/Cruz/Jett are prebuilt male options). Two ways to drive it:
+   default; AssemblyAI is the fallback.** Default voice: male — **Achird** (friendly, approachable,
+   warm, lower-middle pitch — from the Extended Voice Library, `GET /v1beta/voices`; it is not in
+   the AI Studio picker's 30, verified by API test 2027-01-01). Alternates: Neno (deep velvety),
+   Riko, Cruz, Jett. Two ways to drive it:
    - API route: `gemini-3.8-flash-tts` via the Gemini API, **pin `api_version: v1beta`**, WAV out
      (24 kHz mono), pricing $0.50/1M text in / $9.00/1M audio out. Research + recipe:
      `research/2027-01-01-gemini-38-flash-tts-style.md` (machine) — style goes in the per-block
@@ -739,7 +741,7 @@ contains — open it.
 
 ## Approved spends (no asking needed)
 
-- Voice TTS: Google AI Studio Gemini 3.8 Flash TTS male voice Neno (default, 2027-01-01); AssemblyAI TTS + word timings as fallback. One STT call per run for the narration's word timings.
+- Voice TTS: Google AI Studio Gemini 3.8 Flash TTS male voice Achird (default, 2027-01-01); AssemblyAI TTS + word timings as fallback. One STT call per run for the narration's word timings.
 - Cloudflare Workers AI pictures when the Google Flow browser is unavailable: one call per scene.
 - Anything beyond these three is a decision for him.
 
@@ -2193,7 +2195,7 @@ Work in `/data/home/content-studio`. Texts first, always. Use `scripts/studio.py
 - Critic loop on text only with a short-attention viewer persona until PASS; stay on DeepSeek V4.1 Flash 1214 asap unless Franklin says to switch. A separate fact-check critic verifies every historical, biblical and number claim against a real source before the script is locked; fix or cut any claim that overstates what the source says.
 - Before image generation, the critic reads the shot list once (spoken line + picture prompt) and flags any prompt that does not show the line; after images exist, run one batch meaning check with an image-reading model when available and regenerate only the flagged pictures.
 - Generated pictures come from Google Flow through the **`google-flow` skill** (local headed Chromium/CDP on `Xvnc :2`, profile `/data/home/.config/chromium-aistudio`, never `--headless=new`; NOT the Simular box by default) with model **Nano Banana 2.1** (if Nano Banana 3 fails, switch to Nano Banana 2.1 immediately — Franklin, 2026-12-27). Upload the stickman reference once, stay in the same Flow project so each new picture uses the previous one as reference, and pull full size with same-origin `fetch(img.src + '=s0')` (756x1344). Do not call external image APIs for generation.
-- Voiceover: **Google AI Studio Gemini 3.8 Flash TTS, male voice Neno, is the default (2027-01-01); AssemblyAI TTS `aai-irwin` is the fallback**. Style/emotion per the two-scope rule: per-block style field for sustained emotion, `<pause>`/`<sigh>`/`<gasp>` inline tags for bursts, verbatim transcript (see `research/2027-01-01-gemini-38-flash-tts-style.md`). Keep a lively natural pace (~170-200 wpm); keep a normal-case display script for captions. Rerun STT, captions and scene cuts after any voice or speed change.
+- Voiceover: **Google AI Studio Gemini 3.8 Flash TTS, male voice Achird, is the default (2027-01-01; Extended Voice Library — pick it by API `prebuiltVoiceConfig.voiceName: "Achird"`, not the AI Studio picker); AssemblyAI TTS `aai-irwin` is the fallback**. Style/emotion per the two-scope rule: per-block style field for sustained emotion, `<pause>`/`<sigh>`/`<gasp>` inline tags for bursts, verbatim transcript (see `research/2027-01-01-gemini-38-flash-tts-style.md`). Keep a lively natural pace (~170-200 wpm); keep a normal-case display script for captions. Rerun STT, captions and scene cuts after any voice or speed change.
 - Captions: Cactus Whistle local STT word timestamps by default (AssemblyAI STT only as fallback), karaoke pop style with yellow current word; never script-chunk timings.
 - Each scene starts on the exact spoken phrase timestamp from the word list, never equal durations; account for transition crossfade and re-map after any script change.
 - Every finished visual deliverable gets a here.now page with a direct download button for the main MP4, a second button for the complete pack (well-named files), a preview and the link in the reply; verify 200 and state the 24h expiry. Publish each visible revision from a new folder so it gets a fresh link; never hand over an updated same-URL page.
