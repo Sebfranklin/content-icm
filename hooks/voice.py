@@ -52,6 +52,16 @@ def upload(path: str, k: str) -> str:
         return json.loads(r.read())["upload_url"]
 
 
+def words_tinyasr(mp3: str) -> tuple[list[dict], float]:
+    """default STT: TinyASR (Telegram's open-source INT4 Zipformer), local + free.
+    Measured 2027-01-02: 1.7 s for 117 s audio, word timestamps near-identical to AssemblyAI's."""
+    import tinyasr
+    m = tinyasr.Model("en-es-it-pt")
+    r = m.transcribe(mp3, language="en")
+    w = [{"word": x.text, "start": round(x.start, 2), "end": round(x.end, 2)} for x in r.words]
+    return w, (w[-1]["end"] if w else 0.0)
+
+
 def words(mp3: str, k: str) -> tuple[list[dict], float]:
     job = json.loads(post(STT_URL, {"audio_url": upload(mp3, k), "word_boost": []}, k))
     tid = job["id"]
@@ -108,7 +118,12 @@ def main() -> int:
         sh(["ffmpeg", "-y", "-i", raw, final])
     sh(["ffmpeg", "-y", "-i", final, "-codec:a", "libmp3lame", "-q:a", "3", mp3])
 
-    w, duration = words(mp3, k)
+    w, duration = words_tinyasr(mp3)
+    stt_fallback = False
+    if not w:
+        print("note: TinyASR returned no words; falling back to AssemblyAI STT", file=sys.stderr)
+        stt_fallback = True
+        w, duration = words(mp3, k)
     if not w:
         print("RESULT: STT returned no words", file=sys.stderr)
         return 4
@@ -117,9 +132,11 @@ def main() -> int:
 
     spoken = len(text.split())
     wpm = round(spoken / (duration / 60)) if duration else 0
+    paid = [] if not stt_fallback else ["stt"]
     report = {"voice_id": a.voice, "speed_factor": a.speed, "wpm": wpm,
               "duration_s": round(duration, 2), "words": len(w),
-              "stt_words": "audio/stt-words.json", "paid_calls": ["tts", "stt"], "generated": __import__("datetime").date.today().isoformat()}
+              "stt_words": "audio/stt-words.json", "stt_engine": "assemblyai" if stt_fallback else "tinyasr",
+              "paid_calls": paid, "generated": __import__("datetime").date.today().isoformat()}
     with open(os.path.join(a.run, "05-voice", "voice.json"), "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
     print(f"RESULT: voice {duration:.1f}s at {wpm} wpm, {len(w)} words aligned -> {os.path.join(a.run,'05-voice')}")

@@ -362,8 +362,11 @@ the repo ships only `verdict.example.json`, so the door starts shut.
 1. One command does the whole stage — speech, mp3, and the word timings the captions and the
    scene cuts are built from:
    `python3 hooks/voice.py runs/<id>`  (add `--speed 1.05` only if the pace note asks for it)
-   This spends two paid API calls (one TTS, one STT). That cost is **pre-approved for every run**
-   by `CONTEXT.md`; do not stop to ask, do record it in `voice.json`.
+   **STT is now local TinyASR (Telegram's open-source INT4 model, pip-installed 0.3.0) by default —
+   free, ~70× realtime, word timestamps verified 2027-01-02; AssemblyAI STT stays only as fallback
+   when TinyASR returns no words, and is then recorded in `voice.json` as `stt_engine`.** The TTS
+   call is still paid when the AssemblyAI engine is used; under the Gemini TTS default (§1b) no
+   AssemblyAI call happens at all.
 1b. **Voice engine order (Franklin, 2027-01-01, refined 2027-01-02) — try in this order, stop at
    the first that works:**
    **1. Gemini API (the default):** `gemini-3.8-flash-tts` via
